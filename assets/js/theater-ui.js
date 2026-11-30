@@ -206,6 +206,7 @@ export function initUI(cb) {
 
   /* ---- keys ---- */
   addEventListener("keydown", e => {
+    if (e.target.closest && e.target.closest(".vega")) return;
     if (e.key === "Escape") {
       if (!detail.hidden) closeDetail(); else if (!list.hidden) closeList();
       else if (mode === "focus") cb.onCloseFocus(); else if (mode === "intro") cb.onSkip();

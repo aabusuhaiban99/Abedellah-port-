@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Theater | Abedellah Abusuhaiban</title>
-<meta name="description" content="Forty-two consulting frameworks, business models and systems, one screen each, in a room you enter through a black hole.">
+<meta name="description" content="Forty-two consulting frameworks, business models and systems, one screen each, presented by Vega, a guide robot.">
 <style>
 @font-face{font-family:"Instrument";src:url("assets/fonts/instrument.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Hanken";src:url("assets/fonts/hanken.woff2") format("woff2");font-weight:100 900;font-display:swap}
@@ -150,7 +150,18 @@ body.instant .roomhud{transition:none}
   .ov-wrap{padding-top:2rem}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+
+/* ---------- Vega's speech bubble ---------- */
+.say{position:fixed;left:var(--x,50%);top:var(--y,50%);z-index:12;max-width:min(300px,60vw);padding:.75rem .95rem .8rem;border-radius:16px 16px 16px 4px;
+  background:rgba(14,11,8,.86);border:1px solid rgba(255,193,94,.25);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  font-size:.86rem;line-height:1.45;color:var(--ink);pointer-events:none;transform:translate(26px,-100%) translateY(6px) scale(.96);transform-origin:0 100%;
+  opacity:0;transition:opacity .35s var(--ease),transform .45s var(--ease);box-shadow:0 18px 40px -16px rgba(0,0,0,.9)}
+.say b{display:block;font-weight:600;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:.25rem}
+.say.on{opacity:1;transform:translate(26px,-100%) scale(1)}
+body:not(.in-room) .say{display:none}
+@media (max-width:760px){.say{max-width:min(250px,62vw);font-size:.8rem}}
 </style>
+<link rel="stylesheet" href="assets/vega.css">
 <script type="importmap">
 { "imports": { "three": "./assets/vendor/three/three.module.min.js", "three/addons/": "./assets/vendor/three/addons/" } }
 </script>
@@ -194,8 +205,11 @@ body.instant .roomhud{transition:none}
 <section class="overlay" id="detail" hidden aria-labelledby="dTitle"></section>
 <section class="overlay" id="list" hidden aria-labelledby="lTitle"></section>
 
+<div class="say" id="say" aria-live="polite"><b>Vega</b><span></span></div>
 <script src="assets/data.js"></script>
 <script src="assets/viz.js"></script>
+<script src="assets/vega-kb.js"></script>
+<script src="assets/vega.js"></script>
 <script type="module" src="assets/js/theater.js"></script>
 </body>
 </html>

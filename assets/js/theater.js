@@ -1,12 +1,11 @@
-/* The Theater: a WebGL room of screens around a 3D figure, entered through Gargantua. */
+/* The Theater: a WebGL room of screens around Vega, the guide robot, entered by a flight through starlight. */
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { Figure } from "./figure.js";
+import { Guide, makeEnv } from "./guide.js";
 import { BH_VERT, bhFrag, bhCamera } from "./blackhole.js";
 import { buildScreenCanvases } from "./screens.js";
 import { initUI } from "./theater-ui.js";
@@ -337,14 +336,61 @@ buildScreenCanvases(SCREENS, CATEGORIES, { width: Q.tex }).then(canvases => {
   ready.screens = true;
 });
 
-/* ---------------- The figure ---------------- */
-let figure = null;
-new GLTFLoader().load("assets/models/figure.json", gltf => {
-  figure = new Figure(gltf);
-  figure.root.rotation.y = Math.PI;
-  scene.add(figure.root);
-  ready.figure = true;
-}, undefined, () => { ready.figure = true; });
+/* ---------------- Vega, the guide ---------------- */
+const guide = new Guide({ env: makeEnv(renderer) });
+scene.add(guide.root);
+const sayEl = document.getElementById("say"), sayTxt = sayEl.querySelector("span");
+let sayUntil = 0, lastFocused = -1, greeted = false, greetAt = -9, hotSince = 0, lastTarget = -1, demo = null, demoNext = 14, chatOpen = false;
+function say(text, sec = 5.5) {
+  sayTxt.textContent = text; sayEl.classList.add("on"); sayUntil = elapsed + sec;
+  guide.talk(Math.min(sec - 0.6, 0.8 + text.length * 0.045));
+}
+addEventListener("vega:open", () => { chatOpen = true; sayEl.classList.remove("on"); if (focused >= 0) unfocus(); });
+addEventListener("vega:close", () => { chatOpen = false; });
+addEventListener("vega:talk", e => guide.talk(e.detail || 2));
+addEventListener("vega:screen", e => {
+  const i = SCREENS.findIndex(s => s.id === e.detail); if (i < 0) return;
+  chatOpen = false; yawT = faceYaw(i); setHot(i); setTimeout(() => focusScreen(i), reduce ? 0 : 450);
+});
+const tint = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), headV = new THREE.Vector3();
+function updateGuide(dt) {
+  if (phase !== "room") { guide.update(dt, { mode: "idle", cam: camera.position }); return; }
+  if (!greeted && roomT > 1.0) {
+    greeted = true; greetAt = elapsed; guide.wave(2.6);
+    setTimeout(() => say("Hi, I'm Vega, Abedellah's guide. Pick any screen and I'll walk you through it, or ask me anything.", 6.5), 500);
+  }
+  const target = focused >= 0 ? focused : hot;
+  if (target !== lastTarget) { lastTarget = target; hotSince = elapsed; }
+  if (focused !== lastFocused) { lastFocused = focused; if (focused >= 0) say(slots[focused].s.q, 7); }
+  // when nobody is touching anything, Vega picks a screen in front of you and explains it
+  const quiet = focused < 0 && hot < 0 && !chatOpen && !detailOpen && performance.now() - idleAt > 5000;
+  if (!quiet) demo = null;
+  if (demo && elapsed > demo.until) demo = null;
+  if (!demo && quiet && elapsed > demoNext && !reduce) {
+    const cands = slots.filter(sl => { sl.mesh.getWorldPosition(tmpV); return sl.mesh.parent === ring && tmpV.z < -4 && Math.abs(tmpV.x) < 4.2 && sl.power > 0.95; });
+    if (cands.length) { const sl = cands[Math.floor(Math.random() * cands.length)]; demo = { i: sl.i, until: elapsed + 6 }; say(`${sl.s.title}: ${sl.s.purpose}`, 5.5); }
+    demoNext = elapsed + 12 + Math.random() * 6;
+  }
+  let mode = "idle", tp = null;
+  const pointAt = i => slots[i].mesh.getWorldPosition(new THREE.Vector3());
+  if (elapsed - greetAt < 2.8) mode = "face";
+  else if (chatOpen) mode = "talk";
+  else if (focused >= 0) { mode = "present"; tp = pointAt(focused); }
+  else if (hot >= 0 && elapsed - hotSince > 0.3) { mode = "point"; tp = pointAt(hot); }
+  else if (demo) { mode = "point"; tp = pointAt(demo.i); }
+  if (focused >= 0) guide.moveTo(mobile ? 0.55 : 2.3, mobile ? -0.1 : -1.0); else guide.moveTo(0, 0);
+  const ti = target >= 0 ? target : demo ? demo.i : -1;
+  guide.setTint(ti >= 0 ? tint.copy(WHITE).lerp(slots[ti].u.uColor.value, 0.55) : WHITE);
+  guide.update(dt, { mode, target: tp, cam: camera.position });
+  // keep the speech bubble beside Vega's head
+  if (sayEl.classList.contains("on")) {
+    if (elapsed > sayUntil || detailOpen) sayEl.classList.remove("on");
+    guide.headWorld(headV).project(camera);
+    const x = (headV.x * 0.5 + 0.5) * innerWidth, y = (-headV.y * 0.5 + 0.5) * innerHeight;
+    sayEl.style.setProperty("--x", Math.round(Math.min(innerWidth - 20, Math.max(20, x))) + "px");
+    sayEl.style.setProperty("--y", Math.round(Math.max(90, y)) + "px");
+  }
+}
 
 /* ---------------- Post-processing ---------------- */
 const composer = new EffectComposer(renderer);
@@ -409,6 +455,7 @@ canvas.addEventListener("pointerup", () => {
 });
 canvas.addEventListener("pointerleave", () => { if (!drag) { ptr.set(0, 0); if (focused < 0) setHot(-1); } });
 addEventListener("wheel", e => {
+  if (e.target.closest && e.target.closest(".vega")) return;
   if (phase === "intro") { introT = Math.max(introT, introT + Math.min(1.2, Math.abs(e.deltaY) / 400)); return; }
   if (!activeRoom() || focused >= 0) return;
   e.preventDefault();
@@ -467,7 +514,7 @@ function focusScreen(i) {
   const look = new THREE.Object3D(); look.position.copy(target); look.lookAt(camTo);
   flight = { i, t: 0, dur: reduce ? 0.01 : 1.15, from, to: { p: target, q: look.quaternion.clone(), s: mobile ? 0.62 : 1 }, dir: 1 };
   ui.caption(i, "focus", catFilter);
-  setTimeout(() => figure && figure.nod(), reduce ? 0 : 900);
+  setTimeout(() => guide.nod(), reduce ? 0 : 900);
 }
 function unfocus(instant) {
   if (focused < 0) return;
@@ -505,7 +552,7 @@ function updateFlight(dt) {
 /* ---------------- Intro timeline ---------------- */
 let phase = (reduce || ui.startInRoom) ? "room" : "intro";
 let introT = 0, roomT = 0;
-const ready = { screens: false, figure: false };
+const ready = { screens: false, figure: true };
 const FLY = mobile ? 5.0 : 5.4, FAR = 430;
 function skipIntro() { if (phase === "intro") introT = Math.max(introT, FLY - 0.5); }
 if (phase === "room") { roomT = 3.4; ui.enterRoom(true); }
@@ -600,7 +647,7 @@ renderer.setAnimationLoop(() => {
       sl.powerAt = 0.6 + off * 0.55 + (sl.i % ROWS) * 0.12;
     }
     sl.power = reduce ? 1 : clamp01((roomT - sl.powerAt) / 0.5);
-    const isHot = (sl.i === hot && focused < 0) || sl.i === focused;
+    const isHot = (sl.i === hot && focused < 0) || sl.i === focused || (demo && sl.i === demo.i && focused < 0 && hot < 0);
     sl.hover = damp(sl.hover, isHot ? 1 : 0, 8, dt);
     sl.focus = damp(sl.focus, sl.i === focused ? 1 : 0, 6, dt);
     const dimTo = (focused >= 0 && sl.i !== focused) || (catFilter && sl.s.cat !== catFilter) ? 0 : 1;
@@ -615,13 +662,9 @@ renderer.setAnimationLoop(() => {
     sl.mirror.matrixWorldNeedsUpdate = true;
   });
 
-  // the figure looks at whatever has your attention
+  // Vega greets you, points at what you hover, presents what you open, and faces you when you talk to it
   const target = focused >= 0 ? focused : hot;
-  if (figure) {
-    if (target >= 0) { slots[target].mesh.getWorldPosition(tmpV); figure.lookAt(tmpV); }
-    else figure.relax();
-    figure.update(dt);
-  }
+  updateGuide(dt);
   const want = target >= 0 ? slots[target].u.uColor.value : GOLD;
   hoverColor.lerp(want, 1 - Math.exp(-4 * dt));
   rimLight.color.copy(hoverColor).lerp(GOLD, 0.35);
