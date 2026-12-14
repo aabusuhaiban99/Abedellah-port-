@@ -276,13 +276,18 @@ p{margin:0}
 .track-labels{display:flex;justify-content:space-between;color:var(--mist);font-size:.9rem;margin-top:.7rem}
 .covers{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.8rem}
 .covers span{border:1px solid color-mix(in srgb,var(--bone) 30%,transparent);border-radius:999px;padding:.35rem .9rem;font-size:.92rem}
-.certs{list-style:none;padding:0;margin:3rem 0 0;border-top:1px solid var(--line)}
-.certs li{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:baseline;padding:1.15rem 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease),padding .3s var(--ease);transition-delay:calc(var(--i)*90ms),calc(var(--i)*90ms),0s}
+/* Certificates: a clean credential register, issuer mark on the left, thin gold frame, same type sizes as before */
+.certs{list-style:none;padding:0;margin:3rem 0 0;display:grid;gap:.6rem}
+.certs li{display:grid;grid-template-columns:52px 1fr auto;gap:1.25rem;align-items:center;padding:1rem 1.5rem 1rem 1rem;
+  background:#0d0b08;border:1px solid rgba(255,193,94,.18);border-left:2px solid #c9974a;border-radius:3px;
+  opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease),border-color .3s,background .3s;transition-delay:calc(var(--i,0)*.08s)}
 .certs.in li{opacity:1;transform:none}
-.certs li:hover{padding-left:1rem}
+.certs li:hover{border-color:rgba(255,193,94,.4);border-left-color:#ffc15e;background:#12100b}
+.certs .mk{width:52px;height:52px;display:grid;place-items:center;border:1px solid rgba(255,193,94,.35);border-radius:2px;
+  font-family:var(--display);font-stretch:85%;font-weight:600;font-size:.95rem;font-style:normal;letter-spacing:.02em;color:#e3b469;background:#0a0806}
 .certs b{font-family:var(--display);font-stretch:85%;font-weight:600;font-size:clamp(1.15rem,2.2vw,1.6rem)}
 .certs span{color:var(--mist);white-space:nowrap}
-@media (max-width:560px){.certs li{grid-template-columns:1fr}}
+@media (max-width:560px){.certs li{grid-template-columns:44px 1fr;gap:.9rem}.certs .mk{width:44px;height:44px;font-size:.85rem}.certs span{grid-column:2}}
 
 /* Case room */
 .method{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:3.5rem;counter-reset:step}
@@ -473,8 +478,8 @@ footer{border-top:1px solid var(--line);padding:2rem 0 3rem;color:var(--mist);fo
   <ul>
     <li><a href="#career">Career</a></li>
     <li><a href="#education">Education</a></li>
-    <li><a href="#credentials">Credentials</a></li>
     <li><a href="#cases">Case room</a></li>
+      <li><a href="#credentials">Credentials</a></li>
     <li><a href="theater.html">Theater</a></li>
     <li><a href="#contact">Contact</a></li>
   </ul>
@@ -628,54 +633,6 @@ footer{border-top:1px solid var(--line);padding:2rem 0 3rem;color:var(--mist);fo
   <p class="langs"><b>Languages:</b> Arabic and English, both native.</p>
 </section>
 
-<!-- ============ CREDENTIALS ============ -->
-<section class="band wrap" id="credentials" data-accent="stage">
-  <h2>Credentials, and one just earned</h2>
-
-  <div class="forward" id="forward">
-    <div class="fw-side">
-      <div class="mck"><img src="assets/mckinsey.png" alt="McKinsey &amp; Company logo" width="280" height="280"></div>
-      <div class="medal" aria-hidden="true">
-        <i class="shock"></i><i class="sparks"></i>
-        <svg viewBox="0 0 200 200">
-          <defs>
-            <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1d6"/><stop offset=".45" stop-color="#ffc15e"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient>
-            <path id="ringPath" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
-          </defs>
-          <circle cx="100" cy="100" r="96" fill="url(#mg)"/>
-          <circle cx="100" cy="100" r="88" fill="#120d08"/>
-          <circle cx="100" cy="100" r="60" fill="none" stroke="url(#mg)" stroke-width="1.5"/>
-          <g class="ring"><text font-size="12.5" letter-spacing="3.1" fill="#ffc15e" font-weight="600"><textPath href="#ringPath">McKINSEY.ORG FORWARD  •  COMPLETED 2026  •</textPath></text></g>
-          <text x="100" y="98" text-anchor="middle" font-size="27" fill="#f4efe6" class="mtitle">Forward</text>
-          <path class="mtick" d="M84 112 l11 11 l22 -24" fill="none" stroke="#ffc15e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-    </div>
-    <div class="fw-body">
-    <div class="forward-top">
-      <div><span class="fw-org">McKinsey.org</span><h3>Forward Program</h3></div>
-      <span class="status" id="fwStatus"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Completed, 14 Dec 2026</span></span>
-    </div>
-    <p>Ten weeks with McKinsey.org on the skills consulting runs on. I applied McKinsey's seven-step, hypothesis-led approach to a city-wide traffic case: a SMART problem statement, MECE issue trees, then impact and feasibility prioritisation.</p>
-    <p class="soft">It also built my digital transformation toolkit, from data and technology to the responsible use of generative AI, and how to brief an executive with the Pyramid Principle.</p>
-    <div class="track" aria-hidden="true">
-      <div class="weeks" id="weeks"></div>
-      <div class="track-labels"><span>Week 1</span><span>Week 10, badge earned</span></div>
-    </div>
-    <div class="covers"><span>Structured problem solving</span><span>Digital transformation</span><span>Communication</span><span>Adaptability</span><span>Generative AI</span></div>
-    <a class="cert-link" href="assets/mckinsey-forward-certificate.pdf" target="_blank" rel="noopener">View the certificate <span aria-hidden="true">PDF</span></a>
-    </div>
-  </div>
-
-  <ul class="certs" id="certs">
-    <li><b>Odoo 19 Functional Certification</b><span>Odoo</span></li>
-    <li><b>SAP Professional Fundamentals of Technology Consulting</b><span>SAP, Coursera</span></li>
-    <li><b>Data Analysis</b><span>IBM, Coursera</span></li>
-    <li><b>Foundations of Project Management</b><span>Google, Coursera</span></li>
-    <li><b>Introduction to Cloud Computing</b><span>IBM, Coursera</span></li>
-  </ul>
-</section>
-
 <!-- ============ THEATER + CASE ROOM ============ -->
 <section class="band wrap" id="cases" data-accent="stage">
   <h2>The case room</h2>
@@ -749,6 +706,54 @@ footer{border-top:1px solid var(--line);padding:2rem 0 3rem;color:var(--mist);fo
       </div>
     </div>
   </div>
+</section>
+
+<!-- ============ CREDENTIALS ============ -->
+<section class="band wrap" id="credentials" data-accent="stage">
+  <h2>Credentials, and one just earned</h2>
+
+  <div class="forward" id="forward">
+    <div class="fw-side">
+      <div class="mck"><img src="assets/mckinsey.png" alt="McKinsey &amp; Company logo" width="280" height="280"></div>
+      <div class="medal" aria-hidden="true">
+        <i class="shock"></i><i class="sparks"></i>
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1d6"/><stop offset=".45" stop-color="#ffc15e"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient>
+            <path id="ringPath" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
+          </defs>
+          <circle cx="100" cy="100" r="96" fill="url(#mg)"/>
+          <circle cx="100" cy="100" r="88" fill="#120d08"/>
+          <circle cx="100" cy="100" r="60" fill="none" stroke="url(#mg)" stroke-width="1.5"/>
+          <g class="ring"><text font-size="12.5" letter-spacing="3.1" fill="#ffc15e" font-weight="600"><textPath href="#ringPath">McKINSEY.ORG FORWARD  •  COMPLETED 2026  •</textPath></text></g>
+          <text x="100" y="98" text-anchor="middle" font-size="27" fill="#f4efe6" class="mtitle">Forward</text>
+          <path class="mtick" d="M84 112 l11 11 l22 -24" fill="none" stroke="#ffc15e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="fw-body">
+    <div class="forward-top">
+      <div><span class="fw-org">McKinsey.org</span><h3>Forward Program</h3></div>
+      <span class="status" id="fwStatus"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Completed, 14 Dec 2026</span></span>
+    </div>
+    <p>Ten weeks with McKinsey.org on the skills consulting runs on. I applied McKinsey's seven-step, hypothesis-led approach to a city-wide traffic case: a SMART problem statement, MECE issue trees, then impact and feasibility prioritisation.</p>
+    <p class="soft">It also built my digital transformation toolkit, from data and technology to the responsible use of generative AI, and how to brief an executive with the Pyramid Principle.</p>
+    <div class="track" aria-hidden="true">
+      <div class="weeks" id="weeks"></div>
+      <div class="track-labels"><span>Week 1</span><span>Week 10, badge earned</span></div>
+    </div>
+    <div class="covers"><span>Structured problem solving</span><span>Digital transformation</span><span>Communication</span><span>Adaptability</span><span>Generative AI</span></div>
+    <a class="cert-link" href="assets/mckinsey-forward-certificate.pdf" target="_blank" rel="noopener">View the certificate <span aria-hidden="true">PDF</span></a>
+    </div>
+  </div>
+
+  <ul class="certs" id="certs">
+    <li><i class="mk" aria-hidden="true">Odoo</i><b>Odoo 19 Functional Certification</b><span>Odoo</span></li>
+    <li><i class="mk" aria-hidden="true">SAP</i><b>SAP Professional Fundamentals of Technology Consulting</b><span>SAP, Coursera</span></li>
+    <li><i class="mk" aria-hidden="true">IBM</i><b>Data Analysis</b><span>IBM, Coursera</span></li>
+    <li><i class="mk" aria-hidden="true">G</i><b>Foundations of Project Management</b><span>Google, Coursera</span></li>
+    <li><i class="mk" aria-hidden="true">IBM</i><b>Introduction to Cloud Computing</b><span>IBM, Coursera</span></li>
+  </ul>
 </section>
 
 <!-- ============ BILLBOARD ============ -->

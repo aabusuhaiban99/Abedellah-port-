@@ -54,7 +54,7 @@ async function start() {
   /* Entrance: once the page intro is over, Vega streaks in across the screen and settles into his corner */
   let fly = null;
   const introLeft = Math.max(document.documentElement.classList.contains("no-intro") ? 300 : 2500 - performance.now(), 200);
-  if (reduce) land(); else setTimeout(() => { fly = makeFlight(); }, introLeft);
+  setTimeout(land, introLeft);   // no entrance: he simply appears in his corner once the intro is over
   function makeFlight() {
     const W = innerWidth, H = innerHeight, mob = W < 760;
     // waypoints, relative to the corner it lands in (x, y in px, then scale)
