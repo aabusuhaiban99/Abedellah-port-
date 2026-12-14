@@ -3,14 +3,18 @@
 const dock = document.getElementById("vegaDock"), canvas = document.getElementById("vegaBot");
 if (dock && canvas) {
   const ready = document.readyState === "complete" ? Promise.resolve() : new Promise(r => addEventListener("load", r, { once: true }));
-  ready.then(start).catch(() => dock.classList.add("nogl"));
+  ready.then(start).catch(() => { dock.classList.add("nogl"); land(); });
+}
+function land() {
+  dock.classList.add("landed");
+  dispatchEvent(new CustomEvent("vega:landed"));
 }
 async function start() {
   const THREE = await import("three");
   const { Guide, makeEnv } = await import("./guide.js");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" }); }
-  catch (e) { dock.classList.add("nogl"); return; }
+  catch (e) { dock.classList.add("nogl"); land(); return; }
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
@@ -45,7 +49,52 @@ async function start() {
   addEventListener("vega:close", () => { chat = false; });
   addEventListener("vega:talk", e => guide.talk(e.detail || 2));
   addEventListener("vega:tip", e => { if (e.detail === "hello") guide.wave(2.4); else pointUntil = t + 2.2; });
-  setTimeout(() => guide.wave(2.2), document.documentElement.classList.contains("no-intro") ? 900 : 3000);
+  addEventListener("vega:landed", () => guide.wave(2.2));
+
+  /* Entrance: once the page intro is over, Vega streaks in across the screen and settles into his corner */
+  let fly = null;
+  const introLeft = Math.max(document.documentElement.classList.contains("no-intro") ? 300 : 2500 - performance.now(), 200);
+  if (reduce) land(); else setTimeout(() => { fly = makeFlight(); }, introLeft);
+  function makeFlight() {
+    const W = innerWidth, H = innerHeight, mob = W < 760;
+    // waypoints, relative to the corner it lands in (x, y in px, then scale)
+    const K = mob ? [[-W * 1.05, -H * 0.62, 1.5], [-W * 0.55, -H * 0.3, 1.35], [-W * 0.72, -H * 0.12, 1.2], [-W * 0.25, -H * 0.24, 1.08], [0, 0, 1]]
+                  : [[-W * 1.02, -H * 0.58, 1.7], [-W * 0.7, -H * 0.18, 1.5], [-W * 0.46, -H * 0.5, 1.3], [-W * 0.22, -H * 0.16, 1.12], [0, 0, 1]];
+    const trail = document.createElement("canvas"); trail.className = "vega-trail"; document.body.append(trail);
+    const d = Math.min(devicePixelRatio || 1, 2); trail.width = W * d; trail.height = H * d; const tg = trail.getContext("2d"); tg.scale(d, d);
+    dock.classList.add("flying");
+    return { K, t: 0, dur: 2.1, trail, tg, pts: [], done: false };
+  }
+  const cr = (p0, p1, p2, p3, u) => 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+  function flightAt(K, k) {
+    const n = K.length - 1, f = Math.min(n - 1e-6, k * n), i = Math.floor(f), u = f - i;
+    const P = j => K[Math.max(0, Math.min(n, j))];
+    return [0, 1, 2].map(c => cr(P(i - 1)[c], P(i)[c], P(i + 1)[c], P(i + 2)[c], u));
+  }
+  function stepFlight(dt) {
+    const F = fly; F.t += dt;
+    const k = Math.min(1, F.t / F.dur), e = 1 - Math.pow(1 - k, 2.2);
+    const [x, y, sc] = flightAt(F.K, e), [x2, y2] = flightAt(F.K, Math.min(1, e + 0.02));
+    dock.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
+    // face where it is going and lean into it
+    const vx = x2 - x, vy = y2 - y, sp = Math.hypot(vx, vy);
+    target.set(Math.sign(vx || 1) * 3, 1.3 - vy * 0.02, 1.2);
+    guide.update(dt, { mode: "idle", target, cam: camera.position });
+    guide.body.rotation.z = THREE.MathUtils.clamp(-vx * 0.02, -0.55, 0.55) * (1 - k);
+    guide.body.rotation.x = Math.min(0.5, sp * 0.02) * (1 - k);
+    // the light trail behind the thruster
+    const r = dock.getBoundingClientRect();
+    F.pts.push([r.left + r.width / 2, r.top + r.height * 0.6, F.t]);
+    F.pts = F.pts.filter(p => F.t - p[2] < 0.45);
+    const g = F.tg; g.clearRect(0, 0, innerWidth, innerHeight); g.lineCap = "round";
+    for (let i = 1; i < F.pts.length; i++) {
+      const a = F.pts[i - 1], b = F.pts[i], age = (F.t - b[2]) / 0.45;
+      g.strokeStyle = `rgba(255,${190 + 50 * (1 - age)},${110 + 80 * (1 - age)},${(1 - age) * 0.85})`; g.lineWidth = (1 - age) * 10 * sc;
+      g.shadowColor = "rgba(255,170,70,.9)"; g.shadowBlur = 18; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }
+    if (k >= 1 && !F.done) { F.done = true; dock.style.transform = ""; dock.classList.remove("flying"); land(); }
+    if (F.done && F.pts.length === 0) { F.trail.remove(); fly = null; }
+  }
 
   const clock = new THREE.Clock(); let acc = 0;
   const target = new THREE.Vector3(), pagePt = new THREE.Vector3(-2.4, 1.9, 1.4);
@@ -54,6 +103,7 @@ async function start() {
     if (document.hidden) return;
     if (acc < 1 / 45 && !reduce) return; // a 45fps cap keeps it light
     const step = acc; acc = 0; t += step;
+    if (fly) { stepFlight(step); renderer.render(scene, camera); return; }
     let mode = "idle", tp = null;
     if (chat) { mode = "talk"; }
     else if (t < pointUntil) { mode = "point"; tp = pagePt; }

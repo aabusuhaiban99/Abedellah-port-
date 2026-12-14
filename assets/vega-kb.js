@@ -18,7 +18,7 @@
     { id: "about", k: ["who is abedellah", "who is he", "about him", "tell me about abedellah", "introduce", "summary", "background", "profile", "abedellah", "who are you working for"],
       a: `<p><b>Abedellah Abusuhaiban</b> is a functional consultant based in Amman, Jordan. He takes a business from its first requirements workshop to the day the system goes live.</p>
           <p>Most recently he delivered Odoo 19 ERP implementations at Odoo HQ MENA in Dubai. Before that he worked on data protection for government and banking clients at ProTech, and helped design an internal ERP system at the Royal Scientific Society.</p>
-          <p>He's now aiming for technology and management consulting.</p>`,
+          <p>He recently completed the <b>McKinsey.org Forward Program</b> and is aiming for technology and management consulting.</p>`,
       go: ["His Odoo work", "Education", "Get the CV", "Is he available?"] },
     { id: "odoo-work", k: ["odoo work", "his odoo work", "odoo hq", "his implementations", "his clients", "his experience", "experience", "work history", "career", "jobs", "what has he done", "projects he did", "clients"],
       a: `<p>At <b>Odoo HQ MENA</b> (Dubai, Dec 2025 to Jul 2026) he ran end-to-end Odoo 19 implementations, from discovery to go-live.</p>
@@ -33,14 +33,26 @@
           <p>He studied in English throughout and speaks Arabic and English natively.</p>`,
       go: ["Certifications", "Skills", "Get the CV"], nav: "#education" },
     { id: "skills", k: ["skills", "strengths", "good at", "competencies", "what can he do", "tools", "tech stack", "python"],
-      a: `<p><b>ERP and technical:</b> Odoo implementation and configuration, requirements gathering, finance modules (GL, AR, AP), inventory and supply chain, sales and CRM, data migration, Python for data analysis, cloud fundamentals, Veeam backup and data protection.</p>
-          <p><b>Consulting:</b> business process design, stakeholder management, user training and change management, structured problem solving.</p>`,
+      a: `<p><b>ERP and technical:</b> Odoo implementation and configuration, ERP requirements gathering, finance modules (GL, AR, AP), inventory and supply chain, sales and CRM, data analysis and reporting in Excel, cloud fundamentals, Veeam backup and data protection.</p>
+          <p><b>Consulting:</b> digital transformation, structured problem solving (SMART, MECE, hypothesis-driven), issue trees and prioritisation, Pyramid Principle communication, stakeholder management, generative AI for productivity.</p>`,
       go: ["Certifications", "Why hire him?", "Get the CV"] },
-    { id: "certs", k: ["certifications", "certificates", "certified", "courses", "mckinsey forward", "forward program", "mckinsey.org", "coursera", "badge", "credentials"],
+    { id: "certs", k: ["certifications", "certificates", "certified", "courses", "coursera", "badge", "credentials", "certificate"],
       a: `<ul><li>Odoo 19 Functional Certification (Odoo)</li><li>SAP Professional Fundamentals of Technology Consulting (SAP, Coursera)</li>
-          <li>Data Analysis with Python (IBM, Coursera)</li><li>Foundations of Project Management (Google, Coursera)</li><li>Introduction to Cloud Computing (IBM, Coursera)</li></ul>
-          <p>In progress: the <b>McKinsey.org Forward Program</b>, ten weeks on structured problem solving, communication, adaptability and digital fluency.</p>`,
+          <li>Data Analysis (IBM, Coursera)</li><li>Foundations of Project Management (Google, Coursera)</li><li>Introduction to Cloud Computing (IBM, Coursera)</li></ul>
+          <p>Completed on 14 December 2026: the <b>McKinsey.org Forward Program</b>, ten weeks on structured problem solving, communication, adaptability and digital transformation.</p>`,
       go: ["Skills", "Get the CV"], nav: "#credentials" },
+    { id: "forward", k: ["mckinsey forward", "forward program", "mckinsey.org", "mckinsey program", "what is forward", "forward"],
+      a: `<p>Abedellah <b>completed the McKinsey.org Forward Program</b> on 14 December 2026: ten weeks on the skills consulting runs on.</p>
+          <ul><li>He applied McKinsey's seven-step, hypothesis-led approach to a city-wide traffic case: a SMART problem statement, MECE issue trees, then impact and feasibility prioritisation.</li>
+          <li>He built a digital transformation toolkit across data, technology and new ways of working, including the responsible use of generative AI.</li>
+          <li>He practised executive communication with the Pyramid Principle.</li></ul>`,
+      go: ["Certifications", "How to solve a case", "Get the CV"], nav: "#credentials" },
+    { id: "next", k: ["what is he building next", "building next", "next project", "next projects", "something big", "coming soon", "secret", "what's next", "whats next", "upcoming", "launch"],
+      a: `<p>I can't tell you much yet. It's under wraps.</p>
+          <p>What I can say: it's the next step in his digital transformation work, focused on <b>ERP solutions built for the MENA region</b> and <b>AI that solves real problems inside the business tools</b> teams already use.</p>
+          <p>The name, the first market and the launch date stay secret for now. If you'd like to hear first, he'd be glad to add you.</p>
+          <div class="v-actions"><a class="v-btn primary" href="mailto:aabusuhaiban@gmail.com?subject=${encodeURIComponent("Tell me when it launches")}">Tell me first</a></div>`,
+      go: ["His Odoo work", "AI in ERP", "Contact him"], nav: "#next" },
     { id: "available", k: ["available", "availability", "notice period", "start", "when can he start", "relocate", "relocation", "remote", "where is he", "location", "based", "visa", "move to", "dubai", "saudi", "riyadh", "uae", "abroad"],
       a: `<p>He's <b>available immediately</b>. He's based in Amman, Jordan, works remotely, and is <b>open to relocation</b>, including the Gulf.</p>`,
       go: ["Get the CV", "Contact him", "Why hire him?"] },
@@ -56,9 +68,9 @@
     { id: "languages", k: ["languages", "arabic", "english", "speak", "bilingual"],
       a: `<p>Arabic and English, both native. He studied in English from school through university.</p>`, go: ["Education", "Get the CV"] },
     { id: "cases", k: ["case room", "weekly case", "weekly cases", "case study", "case studies", "week 1", "omnichannel", "portfolio cases"],
-      a: `<p>Every week Abedellah works one consulting case in public, using the same four moves: <b>question, hypothesis, analysis, recommendation</b>.</p>
-          <p>Week 1 is an omnichannel retail ERP transformation for a MENA retail chain. Weeks 2 to 4 cover margin erosion in FMCG distribution, subscription billing for a holding group, and data resilience for banking and government.</p>`,
-      go: ["Enter the Theater", "Find a framework"], nav: "#cases" },
+      a: `<p>The case room is where Abedellah works consulting problems in public, using the same four moves every time: <b>question, hypothesis, analysis, recommendation</b>.</p>
+          <p>The tools live in the Theater: 42 frameworks, business models and systems, one screen each.</p>`,
+      go: ["Enter the Theater", "Find a framework", "What is he building next?"], nav: "#cases" },
 
     /* ---------- ERP ---------- */
     { id: "erp", k: ["what is erp", "erp", "enterprise resource planning", "erp system", "erp systems", "define erp", "explain erp"],

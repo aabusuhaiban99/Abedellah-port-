@@ -311,31 +311,32 @@
     clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 7500);
   }
   if (!inTheater) {
+    // Only a few, and only when they help: a hello when Vega lands, then one tip at the case room and one at contact.
     const TIPS = {
-      career: ["Three employers, one direction. Want the short version of his Odoo work?", ["His Odoo work", "Get the CV"]],
-      education: ["An IB Diploma at Cambridge High School, then a BIT degree at PSUT.", ["Skills", "Certifications"]],
-      credentials: ["He's in the McKinsey.org Forward Program right now.", ["Certifications", "Why hire him?"]],
-      cases: ["The Theater holds 42 frameworks. I can take you in, or find the one that fits your problem.", ["Find a framework", "Enter the Theater"]],
-      contact: ["Rather talk to him directly? I can hand you his CV, or you can write the brief right here.", ["Get the CV", "Contact him"]]
+      cases: ["Want the fastest way through 42 frameworks? Tell me your problem and I'll point you to the right one.", ["Find a framework", "Enter the Theater"]],
+      contact: ["If you're hiring, I can hand you his CV right here.", ["Get the CV", "Contact him"]]
     };
-    const seen = new Set(store.get("vegaTips", [])), visible = new Set();
+    const seen = new Set(store.get("vegaTips", [])), visible = new Map(), GAP = 30000;
+    const quiet = () => !panel.hidden || state.log.length > 0;      // once someone has chatted, stop volunteering
     function tryTip(id) {
-      if (seen.has(id) || !visible.has(id)) return;
-      const wait = 9000 - (performance.now() - lastTip);
-      if (wait > 0 || !panel.hidden) { setTimeout(() => tryTip(id), Math.max(wait, 1500)); return; }
+      if (seen.has(id) || !visible.has(id) || quiet()) return;
+      if (performance.now() - visible.get(id) < 2500) return;          // they have to linger on the section first
+      if (performance.now() - lastTip < GAP) { setTimeout(() => tryTip(id), GAP - (performance.now() - lastTip) + 200); return; }
       seen.add(id); store.set("vegaTips", [...seen]);
       showTip(TIPS[id][0], TIPS[id][1], "point");
     }
     const io = new IntersectionObserver(es => es.forEach(en => {
       const id = en.target.id;
-      if (en.isIntersecting) { visible.add(id); setTimeout(() => tryTip(id), 900); } else visible.delete(id);
-    }), { threshold: 0.35 });
+      if (en.isIntersecting) { visible.set(id, performance.now()); setTimeout(() => tryTip(id), 2600); } else visible.delete(id);
+    }), { threshold: 0.4 });
     Object.keys(TIPS).forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
-    if (!seen.has("hello")) {
-      const first = document.documentElement.classList.contains("no-intro") ? 1800 : 3600;
-      setTimeout(() => { if (seen.has("hello")) return; seen.add("hello"); store.set("vegaTips", [...seen]);
-        showTip("Hi, I'm Vega, Abedellah's guide. Ask me about ERP, digital transformation or consulting, or grab his CV.", ["Get the CV", "What can you do?"], "hello"); }, first);
+    function hello() {
+      if (seen.has("hello")) return;
+      seen.add("hello"); store.set("vegaTips", [...seen]);
+      setTimeout(() => showTip("Hi, I'm Vega, Abedellah's guide. Ask me anything about ERP, digital transformation or his work.", ["What can you do?", "Get the CV"], "hello"), 700);
     }
+    addEventListener("vega:landed", hello, { once: true });
+    setTimeout(hello, 9000);   // in case the 3D Vega could not load
   }
   window.Vega = { open, close, ask };
 })();

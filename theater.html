@@ -158,7 +158,10 @@ body.instant .roomhud{transition:none}
   opacity:0;transition:opacity .35s var(--ease),transform .45s var(--ease);box-shadow:0 18px 40px -16px rgba(0,0,0,.9)}
 .say b{display:block;font-weight:600;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:.25rem}
 .say.on{opacity:1;transform:translate(26px,-100%) scale(1)}
+.say.left{border-radius:16px 16px 4px 16px;transform-origin:100% 100%;transform:translate(calc(-100% - 26px),-100%) translateY(6px) scale(.96)}
+.say.left.on{transform:translate(calc(-100% - 26px),-100%) scale(1)}
 body:not(.in-room) .say{display:none}
+body.film .hud,body.film .vega,body.film #fps{display:none!important}body.film #gl{cursor:none}
 @media (max-width:760px){.say{max-width:min(250px,62vw);font-size:.8rem}}
 </style>
 <link rel="stylesheet" href="assets/vega.css">

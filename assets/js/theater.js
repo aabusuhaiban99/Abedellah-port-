@@ -14,6 +14,8 @@ const { SCREENS, CATEGORIES } = window.PORTFOLIO;
 const N = SCREENS.length, ROWS = 3, COLS = Math.ceil(N / ROWS), STEP = (Math.PI * 2) / COLS;
 const mobile = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FILM = new URLSearchParams(location.search).get("film");   // camera moves for the portfolio video only
+if (FILM) document.body.classList.add("film");
 const Q = {
   dpr: Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.75),
   tex: mobile ? 640 : 1024, bhRT: mobile ? 384 : 640, bhSteps: mobile ? 84 : 110,
@@ -340,7 +342,7 @@ buildScreenCanvases(SCREENS, CATEGORIES, { width: Q.tex }).then(canvases => {
 const guide = new Guide({ env: makeEnv(renderer) });
 scene.add(guide.root);
 const sayEl = document.getElementById("say"), sayTxt = sayEl.querySelector("span");
-let sayUntil = 0, lastFocused = -1, greeted = false, greetAt = -9, hotSince = 0, lastTarget = -1, demo = null, demoNext = 14, chatOpen = false;
+let sayUntil = 0, lastFocused = -1, greeted = !!FILM, greetAt = -9, hotSince = 0, lastTarget = -1, demo = null, demoNext = 14, chatOpen = false;
 function say(text, sec = 5.5) {
   sayTxt.textContent = text; sayEl.classList.add("on"); sayUntil = elapsed + sec;
   guide.talk(Math.min(sec - 0.6, 0.8 + text.length * 0.045));
@@ -387,6 +389,8 @@ function updateGuide(dt) {
     if (elapsed > sayUntil || detailOpen) sayEl.classList.remove("on");
     guide.headWorld(headV).project(camera);
     const x = (headV.x * 0.5 + 0.5) * innerWidth, y = (-headV.y * 0.5 + 0.5) * innerHeight;
+    const flip = x > innerWidth - Math.min(340, innerWidth * 0.62) - 40;   // near the right edge: speak from the left side
+    sayEl.classList.toggle("left", flip);
     sayEl.style.setProperty("--x", Math.round(Math.min(innerWidth - 20, Math.max(20, x))) + "px");
     sayEl.style.setProperty("--y", Math.round(Math.max(90, y)) + "px");
   }
@@ -550,7 +554,7 @@ function updateFlight(dt) {
 }
 
 /* ---------------- Intro timeline ---------------- */
-let phase = (reduce || ui.startInRoom) ? "room" : "intro";
+let phase = (reduce || ui.startInRoom || FILM) ? "room" : "intro";
 let introT = 0, roomT = 0;
 const ready = { screens: false, figure: true };
 const FLY = mobile ? 5.0 : 5.4, FAR = 430;
@@ -577,6 +581,39 @@ function updateIntro(dt) {
   if (u >= 1) { phase = "room"; warpMat.uniforms.uGain.value = 0; ui.enterRoom(false); }
 }
 
+/* ---------------- Film mode (video production only) ----------------
+   ?film=tunnel  stacks the ring of screens into a tower and drops the camera straight down it onto Vega.
+   ?film=present&id=<screen>  opens that screen and lets Vega present it, with the HUD hidden. */
+let filmT = 0;
+if (FILM === "tunnel") {
+  for (let k = 1; k <= 9; k++) {
+    const g = new THREE.Group(); g.position.y = k * 5.9; g.rotation.y = k * 0.37;
+    slots.forEach(sl => { const m = new THREE.Mesh(screenGeo, sl.mesh.material); m.position.copy(sl.mesh.userData.home.p); m.quaternion.copy(sl.mesh.userData.home.q); g.add(m); });
+    ring.add(g);
+  }
+  skyPlane.visible = false;
+}
+if (FILM === "present") {
+  const id = new URLSearchParams(location.search).get("id") || "five-forces";
+  window.__present = () => dispatchEvent(new CustomEvent("vega:screen", { detail: id }));
+  if (!window.__waitGo) setTimeout(window.__present, 400);
+}
+const qDown = new THREE.Quaternion(), qRoom = new THREE.Quaternion(), fObj = new THREE.PerspectiveCamera();
+function filmCam(dt) {
+  if (window.__go || !window.__waitGo) filmT += dt;   // the recorder holds the camera until the screens have loaded
+  const DROP = 6.4, LAND = 2.2;
+  const e = ease(clamp01(filmT / DROP));
+  const y = THREE.MathUtils.lerp(50, 7.2, e);
+  const roll = filmT * 0.32 + e * 1.6;
+  fObj.position.set(0, y, 0.001); fObj.up.set(Math.sin(roll), 0, -Math.cos(roll)); fObj.lookAt(0, 0, 0);
+  qDown.copy(fObj.quaternion);
+  fObj.position.copy(CAM.base); fObj.up.set(0, 1, 0); fObj.lookAt(CAM.look); qRoom.copy(fObj.quaternion);
+  const l = ease(clamp01((filmT - DROP + 0.4) / LAND));
+  camera.position.set(0, y, 0.001).lerp(CAM.base, l);
+  camera.quaternion.slerpQuaternions(qDown, qRoom, l);
+  if (filmT > 4.6 && !guide.filmWaved) { guide.filmWaved = true; guide.wave(2.6); }
+}
+
 /* ---------------- Main loop ---------------- */
 const clock = new THREE.Clock();
 let elapsed = 0, frame = 0, fpsAcc = 0, fpsN = 0, slowFor = 0;
@@ -589,7 +626,7 @@ renderer.setAnimationLoop(() => {
   fpsAcc += raw; fpsN++;
   if (fpsAcc > 0.5) {
     const fps = fpsN / fpsAcc; ui.fps(fps);
-    if (fps < 40 && phase === "room") slowFor += fpsAcc; else slowFor = 0;
+    if (fps < 40 && phase === "room" && !FILM) slowFor += fpsAcc; else slowFor = 0;
     if (slowFor > 2 && renderer.getPixelRatio() > 0.75) {
       const pr = Math.max(0.75, renderer.getPixelRatio() - 0.25);
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr); slowFor = 0;
@@ -627,7 +664,8 @@ renderer.setAnimationLoop(() => {
   ring.updateMatrixWorld(true);
 
   // camera: dolly in on focus, follow the pointer (the intro flies it in)
-  if (phase === "room") {
+  if (FILM === "tunnel") filmCam(dt);
+  else if (phase === "room") {
     const fK = focused >= 0 ? 1 : 0;
     tmpV.copy(fK ? CAM.focus : CAM.base);
     tmpV.x += ptr.x * (fK ? 0.18 : 0.45); tmpV.y += -ptr.y * 0.22;
@@ -654,8 +692,8 @@ renderer.setAnimationLoop(() => {
     sl.u.uDim.value = damp(sl.u.uDim.value, dimTo, 5, dt);
     const inRing = sl.mesh.parent === ring;
     const a = Math.abs(wrapPI(sl.mesh.userData.th - yaw));
-    sl.u.uVis.value = inRing ? (a < 0.8 ? 1 : Math.max(0.1, 1 - (a - 0.8) / 1.2)) : 1;
-    sl.mesh.visible = sl.mirror.visible = !inRing || a < 2.3;
+    sl.u.uVis.value = FILM === "tunnel" && filmT < 6.2 ? 1 : inRing ? (a < 0.8 ? 1 : Math.max(0.1, 1 - (a - 0.8) / 1.2)) : 1;
+    sl.mesh.visible = sl.mirror.visible = (FILM === "tunnel" && filmT < 6.2) || !inRing || a < 2.3;
     sl.u.uHover.value = sl.hover; sl.u.uFocus.value = sl.focus; sl.u.uPower.value = sl.power; sl.u.uTime.value = elapsed;
     sl.mesh.updateMatrixWorld();
     sl.mirror.matrix.multiplyMatrices(REFLECT, sl.mesh.matrixWorld);
