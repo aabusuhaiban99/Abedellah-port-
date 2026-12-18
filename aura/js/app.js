@@ -52,7 +52,7 @@ function render() {
   say(VEGA[state.step]());
   const v = $("#view");
   document.body.classList.toggle("in-answer", state.step === "answer"); if (state.step !== "answer") document.body.classList.remove("in-war"); document.body.classList.toggle("in-data", state.step === "data");
-  ({ profile: renderProfile, apps: renderApps, data: renderData, answer: v => import("./answer.js?v=6c").then(m => m.renderAnswer(v, state, go)) })[state.step]?.(v);
+  ({ profile: renderProfile, apps: renderApps, data: renderData, answer: v => import("./answer.js?v=11").then(m => m.renderAnswer(v, state, go)) })[state.step]?.(v);
 }
 
 /* ---------------- step 1: profile, one question at a time ---------------- */
@@ -162,66 +162,116 @@ function appliesCard() {
 /* ---------------- step 2: apps in orbit ---------------- */
 function renderApps(v) {
   v.innerHTML = `
-    <div class="view-head"><h2>${L("The areas to read", "المجالات التي سأقرؤها")}</h2><p>${L("Each area I read on its own. The real findings come from where two of them meet.", "أقرأ كل مجال على حدة، لكن النتائج الحقيقية تظهر حيث يلتقي مجالان.")}</p></div>
-    <div class="orbit-wrap">
-      <div class="orbit" id="orbit">
-        <svg class="threads" id="threads" aria-hidden="true"></svg>
-        ${APPS.map(a => `<span class="burst" data-for="${a.id}" aria-hidden="true"></span>`).join("")}
-        <div class="core" aria-hidden="true"><i></i><i></i><i></i><b>AURA</b></div>
-        ${APPS.map((a, i) => `<button type="button" class="app ${state.apps.has(a.id) ? "on" : ""}" data-id="${a.id}" style="--i:${i}" aria-pressed="${state.apps.has(a.id)}">
-            <svg viewBox="0 0 24 24" aria-hidden="true">${a.icon}</svg>
-            <b>${tr(a.n)}</b><span>${tr(a.reads)}</span></button>`).join("")}
+    <div class="view-head"><h2>${L("The areas to read", "المجالات التي سأقرؤها")}</h2><p>${L("Pick the areas you run. AURA sits in the middle and reads where they meet.", "اختر المجالات التي تديرها. AURA في المنتصف ويقرأ حيث تلتقي.")}</p></div>
+    <div class="nexus-wrap">
+      <div class="nexus" id="orbit">
+        <canvas class="nx-sky" aria-hidden="true"></canvas>
+        <div class="nx-rig">
+          <div class="nx-core" aria-hidden="true"><canvas class="core3d"></canvas><b>AURA</b></div>
+          ${APPS.map((a, i) => `<button type="button" class="app nx-tile ${state.apps.has(a.id) ? "on" : ""}" data-id="${a.id}" style="--i:${i}" aria-pressed="${state.apps.has(a.id)}" aria-label="${tr(a.n)}: ${tr(a.reads)}">
+              <span class="cube"><i class="face"></i><svg viewBox="0 0 24 24" aria-hidden="true">${a.icon}</svg><i class="gloss"></i></span>
+              <b>${tr(a.n)}</b><span class="rd">${tr(a.reads)}</span></button>`).join("")}
+        </div>
+        <p class="nx-hint">${L("Tap an area to wire it in", "اضغط على مجال لربطه")}</p>
       </div>
       <aside class="finds" aria-live="polite">${findsCard()}</aside>
     </div>
     <div class="view-foot"><button class="btn ghost" id="back">${L("Back", "رجوع")}</button>
       <button class="btn primary" id="toData"></button></div>`;
-  const orbit = $("#orbit", v);
+  const orbit = $("#orbit", v), rig = $(".nx-rig", v), cv = $(".nx-sky", v), g = cv.getContext("2d");
+  const tiles = [...orbit.querySelectorAll(".nx-tile")];
+  let core3 = null; import("./core3d.js?v=11").then(m => { core3 = m.startCore($(".core3d", v), { still: document.body.classList.contains("still") }); }).catch(() => {});
+  const bursts = [];
   orbit.addEventListener("click", e => {
     const b = e.target.closest(".app"); if (!b) return; const id = b.dataset.id;
     state.apps.has(id) ? state.apps.delete(id) : state.apps.add(id);
     b.classList.toggle("on"); b.setAttribute("aria-pressed", state.apps.has(id));
-    $(".finds", v).innerHTML = findsCard(); layout(); foot();
+    if (state.apps.has(id)) bursts.push({ id, t: performance.now() });
+    $(".finds", v).innerHTML = findsCard(); foot();
   });
   $("#back", v).onclick = () => go("profile");
   $("#toData", v).onclick = () => go("data");
   function foot() { const n = state.apps.size, b = $("#toData", v); b.disabled = !n;
     b.textContent = n ? L(`Continue with ${n} ${n === 1 ? "area" : "areas"}`, `متابعة بـ ${n} ${n === 1 ? "مجال" : n === 2 ? "مجالين" : "مجالات"}`) : L("Pick at least one area", "اختر مجالاً واحداً على الأقل"); }
   foot();
-  // place the cards on an ellipse and draw threads between selected pairs that make a finding
-  let spin = 0;
-  function layout() {
-    const W = orbit.clientWidth, H = orbit.clientHeight, cx = W / 2, cy = H / 2, R = W * 0.4, r = H * 0.39;
-    if (!W) return;
-    const pos = {};
-    orbit.querySelectorAll(".app").forEach((el, i) => {
-      const a = spin + i / APPS.length * Math.PI * 2 - Math.PI / 2;
-      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * r, depth = (Math.sin(a) + 1) / 2;
-      const on = el.classList.contains("on");
-      el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight / 2}px) scale(${(0.82 + depth * 0.22) * (on ? 1.06 : 1)})`;
-      el.style.zIndex = Math.round(depth * 10) + (on ? 10 : 0);
-      el.style.opacity = on ? 1 : 0.62 + depth * 0.38;
-      pos[el.dataset.id] = [x, y];
-      const bu = orbit.querySelector(`.burst[data-for="${el.dataset.id}"]`);
-      bu.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%)`; bu.classList.toggle("on", on); bu.style.zIndex = Math.round(depth * 10) + (on ? 9 : 0);
+
+  // a tilted ring in 3D: each tile has an angle, the ring turns slowly, the whole rig leans toward the pointer
+  const still = document.body.classList.contains("still"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let spin = 0, hover = false, lean = [0, 0], leanT = [0, 0], W = 0, H = 0, dpr = 1;
+  const stars = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), tw: Math.random() * 6 }));
+  const links = [];   // constellation lines between near stars, built once
+  stars.forEach((s, i) => stars.slice(i + 1).forEach(q => { const d = Math.hypot(s.x - q.x, s.y - q.y); if (d < 0.085 && links.length < 90) links.push([s, q]); }));
+  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = orbit.clientWidth; H = orbit.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  fit(); addEventListener("resize", fit);
+  orbit.addEventListener("pointermove", e => { const r = orbit.getBoundingClientRect(); leanT = [(e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5]; });
+  orbit.addEventListener("pointerenter", () => hover = true);
+  let onTile = false; orbit.addEventListener("pointerover", e => { onTile = !!e.target.closest(".nx-tile"); });
+  orbit.addEventListener("pointerleave", () => { hover = false; leanT = [0, 0]; });
+  const pos = {}; let tBob = null;
+  function frame(now) {
+    if (orbit.clientWidth !== W || orbit.clientHeight !== H) fit();
+    const t = now / 1000, narrow = W < 640;
+    const R = Math.min(W * (narrow ? 0.34 : 0.37), narrow ? 150 : 340), tilt = narrow ? 1.25 : 0.56, cx = W / 2, cy = H * 0.47;
+    if (!onTile) { lean[0] += (leanT[0] - lean[0]) * 0.06; lean[1] += (leanT[1] - lean[1]) * 0.06; }
+    core3?.lean(lean[0], lean[1]);
+    const core = rig.querySelector(".nx-core"); core.style.transform = `translate(calc(-50% + ${(lean[0] * 10).toFixed(1)}px), calc(-50% + ${(lean[1] * 8).toFixed(1)}px))`;
+    tiles.forEach((el, i) => {
+      const a = spin + i / tiles.length * Math.PI * 2 - Math.PI / 2;
+      if (onTile) { tBob = tBob ?? t; } else tBob = null;
+      const tb = tBob ?? t;
+      const z = Math.sin(a), x = Math.cos(a) * R, y = z * R * tilt + Math.sin(tb * 1.3 + i * 1.7) * 6;
+      const depth = (z + 1) / 2, sc = 0.8 + depth * 0.28, on = el.classList.contains("on");
+      const px = cx + x + lean[0] * 30 * depth, py = cy + y + lean[1] * 20 * depth;
+      el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -42px) scale(${(sc * (on ? 1.08 : 1)).toFixed(3)})`;
+      el.style.setProperty("--ry", `${(-Math.cos(a) * 24 + Math.sin(tb + i) * 4).toFixed(1)}deg`);
+      el.style.setProperty("--rx", `${(8 + Math.sin(tb * 0.9 + i) * 5).toFixed(1)}deg`);
+      el.style.zIndex = Math.round(depth * 20) + 10;
+      el.style.opacity = (0.72 + depth * 0.28).toFixed(2);
+      el.style.setProperty("--blur", `${((1 - depth) * 0.5).toFixed(2)}px`);
+      pos[el.dataset.id] = [px, py, depth];
     });
-    const svg = $("#threads", v); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#ffc15e" stop-opacity=".15"/><stop offset=".5" stop-color="#ffd590"/><stop offset="1" stop-color="#ffc15e" stop-opacity=".15"/></linearGradient></defs>` +
-      APPS.map(a => { const [x, y] = pos[a.id]; return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" class="spoke ${state.apps.has(a.id) ? "on" : ""}"/>`; }).join("") +
-      LINKS.filter(([a, b]) => state.apps.has(a) && state.apps.has(b)).map(([a, b]) => {
-        const [x1, y1] = pos[a], [x2, y2] = pos[b], mx = (x1 + x2) / 2 + (cx - (x1 + x2) / 2) * 0.9, my = (y1 + y2) / 2 + (cy - (y1 + y2) / 2) * 0.9;
-        return `<path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" class="thread"/>`;
-      }).join("");
+    draw(t, cx, cy, R);
+    if (!still && !reduce && !hover) spin += 0.0016;
+    if (v.isConnected && state.step === "apps" && orbit.isConnected && !still) requestAnimationFrame(frame);
   }
-  layout(); addEventListener("resize", layout);
-  if (!document.body.classList.contains("still") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    let last = performance.now();
-    let hover = false, picked = state.apps.size > 0;
-    orbit.addEventListener("pointerenter", () => hover = true); orbit.addEventListener("pointerleave", () => hover = false);
-    orbit.addEventListener("click", () => picked = true);
-    (function tick(now) { if (!v.isConnected || state.step !== "apps" || !orbit.isConnected) return;
-      if (!hover && !picked) { spin += (now - last) / 1000 * 0.035; layout(); } last = now; requestAnimationFrame(tick); })(last);
+  function draw(t, cx, cy, R) {
+    g.clearRect(0, 0, W, H);
+    // warm sun behind the core, cool haze at the edges
+    let rg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.55);
+    rg.addColorStop(0, "rgba(255,112,48,.30)"); rg.addColorStop(0.35, "rgba(255,80,30,.08)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    // light rays from the core
+    g.save(); g.translate(cx, cy); g.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + t * 0.05, w = 0.05 + 0.04 * Math.sin(t * 0.7 + k * 2), L2 = Math.max(W, H);
+      const gr = g.createLinearGradient(0, 0, Math.cos(a) * L2, Math.sin(a) * L2); const warm = k % 3 === 0;
+      gr.addColorStop(0, warm ? "rgba(255,170,110,.22)" : "rgba(150,200,255,.14)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L2, Math.sin(a - w) * L2); g.lineTo(Math.cos(a + w) * L2, Math.sin(a + w) * L2); g.closePath(); g.fill(); }
+    g.restore();
+    // constellation
+    g.strokeStyle = "rgba(200,215,240,.08)"; g.lineWidth = 1; links.forEach(([p, q]) => { g.beginPath(); g.moveTo(p.x * W, p.y * H); g.lineTo(q.x * W, q.y * H); g.stroke(); });
+    stars.forEach(s => { const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 0.8 + s.tw)); g.fillStyle = `rgba(225,232,245,${a})`; const r = 0.6 + s.z * 1.3; g.beginPath(); g.arc(s.x * W + lean[0] * -14 * s.z, s.y * H + lean[1] * -10 * s.z, r, 0, 7); g.fill(); });
+    // the ring itself, as a faint ellipse
+    const narrow = W < 640, tilt = narrow ? 1.25 : 0.56;
+    g.strokeStyle = "rgba(214,220,230,.14)"; g.setLineDash([2, 8]); g.beginPath(); g.ellipse(cx + lean[0] * 15, cy + lean[1] * 10, R, R * tilt, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.globalCompositeOperation = "lighter";
+    // beams from AURA to each chosen area, with data running out along them
+    APPS.forEach((ap, i) => { const p = pos[ap.id]; if (!p || !state.apps.has(ap.id)) return; const [x, y] = p;
+      const gr = g.createLinearGradient(cx, cy, x, y); gr.addColorStop(0, "rgba(255,200,140,.9)"); gr.addColorStop(1, "rgba(212,255,58,.75)");
+      const len = Math.hypot(x - cx, y - cy) || 1, r0 = Math.min(len * 0.6, W < 640 ? 46 : 62), sx = cx + (x - cx) / len * r0, sy = cy + (y - cy) / len * r0;
+      g.strokeStyle = gr; g.lineWidth = 2.2; g.shadowColor = "rgba(212,255,58,.9)"; g.shadowBlur = 14; g.beginPath(); g.moveTo(sx, sy); g.lineTo(x, y); g.stroke(); g.shadowBlur = 0;
+      for (let j = 0; j < 4; j++) { const u = (t * 0.6 + j / 4 + i * 0.13) % 1; g.fillStyle = `rgba(240,255,200,${0.9 - u * 0.5})`; g.beginPath(); g.arc(sx + (x - sx) * u, sy + (y - sy) * u, 2.4, 0, 7); g.fill(); } });
+    // arcs between chosen areas that make a finding together
+    LINKS.filter(([a, b]) => state.apps.has(a) && state.apps.has(b)).forEach(([a, b], li) => { const [x1, y1] = pos[a], [x2, y2] = pos[b];
+      const mx = (x1 + x2) / 2 + (cx - (x1 + x2) / 2) * 0.55, my = (y1 + y2) / 2 + (cy - (y1 + y2) / 2) * 0.55 - 30;
+      g.strokeStyle = "rgba(124,199,255,.55)"; g.lineWidth = 1.6; g.shadowColor = "rgba(124,199,255,.9)"; g.shadowBlur = 10; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(mx, my, x2, y2); g.stroke(); g.shadowBlur = 0;
+      for (let j = 0; j < 3; j++) { const u = (t * 0.35 + j / 3 + li * 0.2) % 1, x = (1 - u) ** 2 * x1 + 2 * (1 - u) * u * mx + u * u * x2, y = (1 - u) ** 2 * y1 + 2 * (1 - u) * u * my + u * u * y2; g.fillStyle = "rgba(190,230,255,.95)"; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); } });
+    // a shockwave where an area was just switched on
+    const now = performance.now();
+    for (let k = bursts.length - 1; k >= 0; k--) { const bu = bursts[k], e = (now - bu.t) / 900; if (e > 1) { bursts.splice(k, 1); continue; } const p = pos[bu.id]; if (!p) continue;
+      g.strokeStyle = `rgba(212,255,58,${1 - e})`; g.lineWidth = 3 * (1 - e) + 0.5; g.beginPath(); g.arc(p[0], p[1], 20 + e * 90, 0, 7); g.stroke(); }
+    g.globalCompositeOperation = "source-over";
   }
+  requestAnimationFrame(frame);
+  if (still) setTimeout(() => frame(performance.now()), 60);
 }
 
 function findsCard() {
@@ -236,7 +286,7 @@ function findsCard() {
 
 /* ---------------- step 3: data ---------------- */
 async function loadDemo() {
-  const { makeDemo } = await import("../data/demo.js");
+  const { makeDemo } = await import("../data/demo.js?v=11");
   const d = makeDemo(); state.asOf = d.asOf; state.demo = true;
   for (const ds of ["customers", "products", "invoices", "lines", "stock", "trial"]) { state.data[ds] = d[ds]; state.files[ds] = `${SCHEMAS[ds].title}.xlsx`; }
   recheck();

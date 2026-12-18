@@ -19,8 +19,8 @@ export function startDesk(canvas, opts = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x04050c);
-  scene.fog = new THREE.FogExp2(0x070818, 0.045);
+  scene.background = new THREE.Color(0x050506);
+  scene.fog = new THREE.FogExp2(0x08090a, 0.045);
   // deep space behind the workshop: nebula dome, stars and light rays
   const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uT: { value: 0 } },
     vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
@@ -29,8 +29,8 @@ export function startDesk(canvas, opts = {}) {
       float n(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       void main(){ vec3 p = vP * 3.; float f = n(p)*.55 + n(p*2.1)*.3 + n(p*4.3)*.15;
-        vec3 c = mix(vec3(.012,.014,.04), vec3(.06,.035,.16), smoothstep(.35,.85,f));
-        c += vec3(.12,.07,.34) * pow(max(0., 1. - length(vP.xy - vec2(.2,.15))*1.3), 3.);
+        vec3 c = mix(vec3(.012,.012,.015), vec3(.06,.06,.07), smoothstep(.35,.85,f));
+        c += vec3(.10,.10,.12) * pow(max(0., 1. - length(vP.xy - vec2(.2,.15))*1.3), 3.);
         c += vec3(.02,.10,.18) * pow(max(0., 1. - length(vP.xy + vec2(.5,.2))*1.6), 3.) * .7;
         gl_FragColor = vec4(c, 1.); }` }));
   scene.add(dome);
@@ -41,7 +41,7 @@ export function startDesk(canvas, opts = {}) {
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `uniform float uT; varying vec2 vUv; void main(){ vec2 p = vUv - .5; float a = atan(p.y,p.x), r = length(p);
       float k = pow(.5+.5*sin(a*22.+uT*.2),12.)*.45 + pow(.5+.5*sin(a*7.-uT*.12),18.)*.5; k *= smoothstep(.5,.06,r)*smoothstep(0.,.1,r);
-      vec3 c = mix(vec3(.42,.34,1.), vec3(.38,.85,1.), .5+.5*sin(a*2.)); gl_FragColor = vec4(c*k*.3, 1.); }` }));
+      vec3 c = mix(vec3(1.,.5,.22), vec3(.45,.72,1.), .5+.5*sin(a*2.)); gl_FragColor = vec4(c*k*.3, 1.); }` }));
   rays.position.set(0.2, 1.6, -3.2); scene.add(rays);
   const env = makeEnv(renderer);
   scene.environment = env;
@@ -50,21 +50,21 @@ export function startDesk(canvas, opts = {}) {
   const camHome = V(0.35, 1.62, 4.7), look = V(-0.78, 1.18, 0.2);
 
   /* ---- light ---- */
-  scene.add(new THREE.HemisphereLight(0xcfd4ff, 0x120a26, 0.3));
+  scene.add(new THREE.HemisphereLight(0xcfd4ff, 0x0c0d10, 0.3));
   const key = new THREE.SpotLight(0xf2f0ff, 4.5, 7, 0.5, 0.7, 1.6); key.position.set(-0.6, 3.0, 0.9); key.target.position.set(0, 0.95, 0.35);
   scene.add(key, key.target);
   { const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.4, 64, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
       vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(1. - abs(dot(vN, vV)), 1.6); float fall = smoothstep(0., .9, vUv.y) * smoothstep(1., .55, vUv.y);
-        gl_FragColor = vec4(vec3(.55,.5,1.) * (1. - edge) * fall * .07, 1.); }` }));
+        gl_FragColor = vec4(vec3(1.,.58,.32) * (1. - edge) * fall * .07, 1.); }` }));
     cone.position.set(-0.3, 2.05, 0.65); cone.rotation.z = -0.16; scene.add(cone);
     const N = 260, pos = new Float32Array(N * 3), sp = new Float32Array(N);
     for (let i = 0; i < N; i++) { pos.set([(Math.random() - .5) * 1.8 - 0.2, 0.9 + Math.random() * 2.1, (Math.random() - .5) * 1.2 + 0.5], i * 3); sp[i] = 0.02 + Math.random() * 0.05; }
     const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xc9c2ff, size: 0.012, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xdfe3ea, size: 0.012, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
     scene.add(dust); scene.userData.dust = { dg, pos, sp, N }; }
-  const rim = new THREE.PointLight(0x7a5cff, 6, 6, 1.8); rim.position.set(0.9, 1.9, -1.1); scene.add(rim);
-  const work = new THREE.PointLight(0x9c8cff, 1.4, 1.6, 1.6); scene.add(work);
+  const rim = new THREE.PointLight(0x6f9bff, 6, 6, 1.8); rim.position.set(0.9, 1.9, -1.1); scene.add(rim);
+  const work = new THREE.PointLight(0xffa46b, 1.4, 1.6, 1.6); scene.add(work);
 
   /* ---- floor: dark, faintly reflective, with a fading gold grid ---- */
   const floorMat = new THREE.ShaderMaterial({
@@ -76,9 +76,9 @@ export function startDesk(canvas, opts = {}) {
         float r = length(vW.xz - vec2(0., .3));
         float g = max(line(vW.x * 2., .02), line(vW.z * 2., .02));
         float fade = exp(-r * .55);
-        vec3 base = vec3(.012,.013,.03) + vec3(.07,.05,.2) * exp(-r * 1.4);
-        vec3 col = base + vec3(.42,.36,1.) * g * fade * .3;
-        col += vec3(.25,.2,.8) * exp(-pow(length((vW.xz - vec2(0., .5)) * vec2(.9, 1.6)), 2.) * 1.2) * .35;
+        vec3 base = vec3(.012,.013,.03) + vec3(.07,.07,.085) * exp(-r * 1.4);
+        vec3 col = base + vec3(.38,.52,.9) * g * fade * .3;
+        col += vec3(.9,.36,.12) * exp(-pow(length((vW.xz - vec2(0., .5)) * vec2(.9, 1.6)), 2.) * 1.2) * .35;
         col += vec3(.2,.7,.9) * exp(-pow(abs(vW.z - .82) * 9., 2.)) * exp(-abs(vW.x) * 1.2) * .12;
         float pulse = smoothstep(.04, 0., abs(r - mod(uT * .35, 6.)));
         col += vec3(.45,.85,1.) * pulse * fade * .3;
@@ -87,7 +87,7 @@ export function startDesk(canvas, opts = {}) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorMat); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
   /* ---- the desk ---- */
-  const deskMat = new THREE.MeshPhysicalMaterial({ color: 0x23214a, roughness: 0.22, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1, iridescence: 0.35, iridescenceIOR: 1.4 });
+  const deskMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1e24, roughness: 0.22, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1, iridescence: 0.35, iridescenceIOR: 1.4 });
   const cyanMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 3.0), toneMapped: false });
   const limeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 2.6, 0.5), toneMapped: false });
   const goldMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.8, 3.2), toneMapped: false });
@@ -112,7 +112,7 @@ export function startDesk(canvas, opts = {}) {
   bpMesh.rotation.x = -Math.PI / 2; bpMesh.position.set(0, 0.929, 0); desk.add(bpMesh);
   function drawBlueprint(t) {
     bp.clearRect(0, 0, 1024, 340);
-    bp.strokeStyle = "rgba(140,120,255,.25)"; bp.lineWidth = 1;
+    bp.strokeStyle = "rgba(200,206,216,.25)"; bp.lineWidth = 1;
     for (let x = 20; x < 1024; x += 40) { bp.beginPath(); bp.moveTo(x, 10); bp.lineTo(x, 330); bp.stroke(); }
     for (let y = 10; y < 340; y += 40) { bp.beginPath(); bp.moveTo(10, y); bp.lineTo(1014, y); bp.stroke(); }
     // modules as nodes linked by threads: the cross-app idea, etched in the desk
@@ -126,9 +126,9 @@ export function startDesk(canvas, opts = {}) {
     });
     bp.globalAlpha = 1;
     nodes.forEach(([x, y], i) => {
-      bp.fillStyle = i === 2 ? "rgba(212,255,58,.95)" : "rgba(160,140,255,.85)";
+      bp.fillStyle = i === 2 ? "rgba(212,255,58,.95)" : "rgba(200,206,216,.85)";
       bp.beginPath(); bp.arc(x, y, i === 2 ? 9 : 6, 0, Math.PI * 2); bp.fill();
-      bp.strokeStyle = "rgba(160,140,255,.45)"; bp.beginPath(); bp.arc(x, y, 18 + Math.sin(t * 2 + i) * 3, 0, Math.PI * 2); bp.stroke();
+      bp.strokeStyle = "rgba(200,206,216,.45)"; bp.beginPath(); bp.arc(x, y, 18 + Math.sin(t * 2 + i) * 3, 0, Math.PI * 2); bp.stroke();
     });
     bpTex.needsUpdate = true;
   }
@@ -148,7 +148,7 @@ export function startDesk(canvas, opts = {}) {
   const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.46, 40, 1, true),
     new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: { uA: { value: 0.16 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float a = pow(vUv.y, 1.8) * uA; gl_FragColor = vec4(vec3(.8,.82,1.) * a, a); }` }));
+      fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float a = pow(vUv.y, 1.8) * uA; gl_FragColor = vec4(vec3(.85,.88,.95) * a, a); }` }));
   shaft.position.set(0.34, 0.22, 0.05); lamp.add(shaft);
 
   /* ---- Vega ---- */
@@ -169,7 +169,7 @@ export function startDesk(canvas, opts = {}) {
   piece.add(coreM);
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.ShaderMaterial({ ...ADD, uniforms: { uA: { value: 0.7 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float d=length(vUv-.5)*2.; float g=pow(max(0.,1.-d),3.)*uA; gl_FragColor=vec4(vec3(.5,.45,1.)*g,g); }` }));
+    fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float d=length(vUv-.5)*2.; float g=pow(max(0.,1.-d),3.)*uA; gl_FragColor=vec4(vec3(.45,.58,.9)*g,g); }` }));
   piece.add(halo);
   // little panels orbiting and docking in
   const tiles = [];
@@ -188,13 +188,13 @@ export function startDesk(canvas, opts = {}) {
     return { m, update: t => { g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height, t); tex.needsUpdate = true; } };
   }
   const frame = (g, W, H, title) => {
-    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "rgba(60,50,170,.42)"); bg.addColorStop(1, "rgba(10,40,90,.30)"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "rgba(40,44,52,.42)"); bg.addColorStop(1, "rgba(10,40,90,.30)"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = "rgba(140,220,255,.28)"; g.lineWidth = 1.5; g.strokeRect(1, 1, W - 2, H - 2);
     g.strokeStyle = "rgba(160,235,255,.95)"; g.lineWidth = 3; const c = 22;
     [[2, 2, 1, 1], [W - 2, 2, -1, 1], [2, H - 2, 1, -1], [W - 2, H - 2, -1, -1]].forEach(([x, y, dx, dy]) => { g.beginPath(); g.moveTo(x + dx * c, y); g.lineTo(x, y); g.lineTo(x, y + dy * c); g.stroke(); });
     g.fillStyle = "rgba(160,235,255,.35)"; g.fillRect(18, 48, W - 36, 1.5);
     g.fillStyle = "rgba(212,255,58,.95)"; g.beginPath(); g.arc(W - 26, 30, 5, 0, 7); g.fill();
-    g.fillStyle = "rgba(225,232,255,.95)"; g.font = `600 22px "Space Grotesk", "Plex Arabic", sans-serif`;
+    g.fillStyle = "rgba(236,238,242,.95)"; g.font = `600 22px "Space Grotesk", "Plex Arabic", sans-serif`;
     if (ar()) { g.textAlign = "right"; g.direction = "rtl"; g.fillText(title, W - 18, 34); g.textAlign = "left"; g.direction = "ltr"; } else g.fillText(title, 18, 34);
     for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(140,200,255,.04)"; g.fillRect(0, y, W, 1); }
   };
@@ -204,9 +204,9 @@ export function startDesk(canvas, opts = {}) {
     bars.forEach((b, i) => {
       const k = Math.min(1, Math.max(0, (t * 0.6 - i * 0.12) % 3));
       const bh = (H - 90) * b * Math.min(1, k * 1.4);
-      const gr = g.createLinearGradient(0, H - 30 - bh, 0, H - 30); if (i === 3) { gr.addColorStop(0, "rgba(212,255,58,1)"); gr.addColorStop(1, "rgba(212,255,58,.15)"); } else { gr.addColorStop(0, "rgba(170,150,255,.95)"); gr.addColorStop(1, "rgba(110,90,255,.12)"); }
+      const gr = g.createLinearGradient(0, H - 30 - bh, 0, H - 30); if (i === 3) { gr.addColorStop(0, "rgba(212,255,58,1)"); gr.addColorStop(1, "rgba(212,255,58,.15)"); } else { gr.addColorStop(0, "rgba(214,220,230,.95)"); gr.addColorStop(1, "rgba(120,130,150,.12)"); }
       g.fillStyle = gr; g.fillRect(40 + i * 88, H - 30 - bh, 52, bh);
-      g.fillStyle = "rgba(240,242,255,.85)"; g.font = `600 16px "Space Grotesk", sans-serif`; g.fillText(String(Math.round(b * 400)) + "k", 40 + i * 88, H - 38 - bh);
+      g.fillStyle = "rgba(242,243,245,.85)"; g.font = `600 16px "Space Grotesk", sans-serif`; g.fillText(String(Math.round(b * 400)) + "k", 40 + i * 88, H - 38 - bh);
     });
   });
   const hR = holo(0.46, 0.3, (g, W, H, t) => {
@@ -218,14 +218,14 @@ export function startDesk(canvas, opts = {}) {
     }
     g.lineTo(470, H - 30); g.lineTo(30, H - 30); g.closePath(); const fillg = g.createLinearGradient(0, 60, 0, H); fillg.addColorStop(0, "rgba(120,230,255,.35)"); fillg.addColorStop(1, "rgba(120,230,255,0)"); g.fillStyle = fillg; g.fill();
     g.beginPath(); for (let x = 0; x <= 440; x += 8) { const y = H - 60 - (Math.sin(x * 0.02 + t * 0.8) * 22 + x * 0.18); x ? g.lineTo(30 + x, y) : g.moveTo(30 + x, y); } g.stroke();
-    g.setLineDash([6, 6]); g.strokeStyle = "rgba(160,140,255,.5)"; g.beginPath(); g.moveTo(30, H - 70); g.lineTo(470, H - 70); g.stroke(); g.setLineDash([]);
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(200,206,216,.5)"; g.beginPath(); g.moveTo(30, H - 70); g.lineTo(470, H - 70); g.stroke(); g.setLineDash([]);
   });
   const hT = holo(0.34, 0.22, (g, W, H, t) => {
     frame(g, W, H, ar() ? "سلامة البيانات" : "Data health");
     const p = 0.62 + 0.18 * Math.sin(t * 0.5);
-    g.lineWidth = 16; g.strokeStyle = "rgba(150,130,255,.2)"; g.beginPath(); g.arc(W / 2, H / 2 + 20, 70, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 16; g.strokeStyle = "rgba(200,206,216,.2)"; g.beginPath(); g.arc(W / 2, H / 2 + 20, 70, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = "rgba(212,255,58,.95)"; g.beginPath(); g.arc(W / 2, H / 2 + 20, 70, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke();
-    g.fillStyle = "rgba(240,242,255,.95)"; g.font = "700 44px \"Space Grotesk\", sans-serif"; g.textAlign = "center"; g.fillText(Math.round(p * 100), W / 2, H / 2 + 34); g.textAlign = "left";
+    g.fillStyle = "rgba(242,243,245,.95)"; g.font = "700 44px \"Space Grotesk\", sans-serif"; g.textAlign = "center"; g.fillText(Math.round(p * 100), W / 2, H / 2 + 34); g.textAlign = "left";
   });
   hL.m.position.set(-0.62, 1.38, 0.18); hL.m.rotation.y = 0.55;
   hR.m.position.set(0.66, 1.42, 0.12); hR.m.rotation.y = -0.6;
@@ -255,7 +255,7 @@ export function startDesk(canvas, opts = {}) {
   const ND = 500, dp = new Float32Array(ND * 3);
   for (let i = 0; i < ND; i++) { dp[i * 3] = (Math.random() - 0.5) * 5; dp[i * 3 + 1] = Math.random() * 3.2; dp[i * 3 + 2] = (Math.random() - 0.5) * 4 - 0.5; }
   const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute("position", new THREE.BufferAttribute(dp, 3));
-  const dust = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xb8c4ff, size: 0.008, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const dust = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xd8dce4, size: 0.008, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
 
   /* ---- far back: a dim arc of case-room screens, the theater remembered ---- */

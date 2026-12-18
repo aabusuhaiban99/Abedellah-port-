@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AURA-VISION | Advisory ERP by Abedellah Abusuhaiban</title>
 <meta name="description" content="AURA-VISION reads your accounting, sales, inventory, CRM, HR and projects data the way a consultant would, and gives you the answer, the evidence and the plan.">
-<link rel="stylesheet" href="aura.css?v=6c">
-<link rel="stylesheet" href="warroom.css?v=6c">
+<link rel="stylesheet" href="aura.css?v=11">
+<link rel="stylesheet" href="warroom.css?v=11">
 <script type="importmap">
 { "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
 </script>
@@ -48,10 +48,11 @@
 </ol>
 
 <script type="module">
-import { startDesk } from "./js/desk.js?v=6c";
-import { mount, go, state, loadDemo } from "./js/app.js?v=6c";
+import { startDesk } from "./js/desk.js?v=11";
+import { mount, go, state, loadDemo } from "./js/app.js?v=11";
 import { apply, setLang, lang, S } from "./js/i18n.js";
 apply();
+addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 8), { passive: true });
 document.querySelector(".lang").onclick = () => { setLang(lang() === "ar" ? "en" : "ar"); said.textContent = S(document.body.classList.contains("greeted") ? "hello" : "working"); };
 if (sessionStorage.getItem("auraFromLab") || sessionStorage.getItem("auraFromTunnel")) { sessionStorage.removeItem("auraFromLab"); sessionStorage.removeItem("auraFromTunnel"); document.body.classList.add("arrive"); }
 const q = new URLSearchParams(location.search);
@@ -80,7 +81,7 @@ if (still) {
   const T = parseFloat(q.get("t") || "6");
   for (let t = 0; t <= T; t += 1 / 30) desk.render(t);
   if (still === "greet") { greet(); const g = desk.t; for (let t = g; t <= g + 1.4; t += 1 / 30) desk.render(t); }
-  if (still === "data" || still === "answer") { await demo(still); desk.render(T + 0.05); }
+  if (still === "data" || still === "answer" || still === "study") { await demo(still === "study" ? "answer" : still); desk.render(T + 0.05); }
   if (still === "profile" || still === "apps") {
     Object.assign(state.profile, { company: "Al Noor Trading", country: "SA", industry: "Trading and distribution", revenue: "4800000", headcount: "51 to 200", systems: "Several disconnected tools", drivers: ["Cash is tight", "E-invoicing deadline"] });
     if (still === "apps") ["sales", "accounting", "inventory"].forEach(a => state.apps.add(a));

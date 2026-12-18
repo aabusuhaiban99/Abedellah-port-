@@ -333,7 +333,8 @@
     function hello() {
       if (seen.has("hello")) return;
       seen.add("hello"); store.set("vegaTips", [...seen]);
-      setTimeout(() => showTip("Hi, I'm Vega, Abedellah's guide. Ask me anything about ERP, digital transformation or his work.", ["What can you do?", "Get the CV"], "hello"), 700);
+      // a wave, no speech bubble: the opening stays quiet
+      setTimeout(() => dispatchEvent(new CustomEvent("vega:tip", { detail: "hello" })), 700);
     }
     addEventListener("vega:landed", hello, { once: true });
     setTimeout(hello, 9000);   // in case the 3D Vega could not load

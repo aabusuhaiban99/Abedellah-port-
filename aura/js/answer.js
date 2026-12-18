@@ -3,59 +3,90 @@
 import { analyze, simulate, fmt, SCHEMAS, dsTitle } from "./engine.js";
 import { APPS, COUNTRIES, LINKS, appName, countryName, obligations } from "./model.js";
 import { L, lang } from "./i18n.js";
-import { SCRATCH } from "./app.js?v=6c";
+import { SCRATCH } from "./app.js?v=11";
 import { CONFIG } from "./config.js";
-import { warRoom, blueprintHTML, wireBlueprint } from "./warroom.js?v=6c";
-import { makeDemo } from "../data/demo.js";
+import { warRoom, blueprintHTML, wireBlueprint, chooserHTML, wireChooser, solutionsHTML, bizScratchHTML } from "./warroom.js?v=11";
+import { insights } from "./insight.js?v=11";
+import { runStudy, studySteps, designSteps } from "./study.js?v=11";
+import { makeDemo } from "../data/demo.js?v=11";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const short = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "m" : a >= 1e3 ? Math.round(n / 1e3) + "k" : fmt(n); };
 const round = n => Math.abs(n) >= 1e4 ? Math.round(n / 1e3) * 1e3 : Math.round(n);
 const OWNER = () => ({ cash: L("Finance", "المالية"), outs: L("Purchasing", "المشتريات"), dead: L("Sales and purchasing", "المبيعات والمشتريات"), margin: L("Sales", "المبيعات"), zatca: L("Finance and IT", "المالية وتقنية المعلومات") });
 
-export function renderAnswer(v, state, go) {
-  // Clients who start from scratch, or whose files are too thin to read, still get the full war room:
-  // their own design first, then every scene run on the sample company, clearly labelled.
-  let country = state.profile.country, apps = state.apps, data = state.data, asOfRaw = state.asOf, sample = false, reason = "";
-  let a = state.path === "scratch" ? null : analyze({ ...data, asOf: asOfRaw }, apps, country);
-  if (!a || !a.findings.length) {
-    reason = a ? "thin" : "scratch"; sample = true;
-    const d = makeDemo(); data = d; asOfRaw = d.asOf; country = "SA"; apps = new Set(["sales", "accounting", "inventory"]);
-    a = analyze(d, apps, country);
-  }
-  const cur = a.cur, money = n => `${cur} ${fmt(round(n))}`;
-  const appNames = [...apps].map(appName);
-  const asOf = new Date(a.asOf + "T00:00:00Z").toLocaleDateString(L("en-GB", "ar-SA-u-nu-latn-ca-gregory"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const F = a.findings;
-  const vState = sample ? { ...state, data, apps, profile: { ...state.profile, company: "Al Noor Trading" } } : state;
-  let before = "", onMount;
-  if (sample) {
-    const tr2 = p => L(p[0], p[1]);
-    const decisionsHTML = state.path === "scratch" ? [...state.apps].map(x => `<div><h4>${appName(x)}</h4><ul>${(SCRATCH[x] || []).map(q => { const picked = (state.scratch || {})[x + ":" + q.k] || [];
-      return `<li><span>${tr2(q.t)}</span><b>${picked.length ? picked.map(val => tr2(q.opts.find(o => o.v === val)?.t || [val, val])).join(L(", ", "، ")) : L("To decide in the workshop", "يُحدد في الورشة")}</b></li>`; }).join("")}</ul></div>`).join("") : "";
-    const o = { apps: state.apps, APPS, LINKS, appName, cName: countryName(state.profile.country), obl: obligations(state.profile.country, state.profile.revenue), decisionsHTML, reason, go };
-    before = blueprintHTML(state, o); onMount = vv => wireBlueprint(vv, state, o);
+export async function renderAnswer(v, state, go) {
+  const STILL = new URLSearchParams(location.search).get("still");
+  const scratch = state.path === "scratch";
+  const country = state.profile.country, cName = countryName(country);
+  let a = scratch ? null : analyze({ ...state.data, asOf: state.asOf }, state.apps, country);
+  const thin = !scratch && !a.findings.length;
+
+  // the sample company, used only when the client asks to see it
+  const sampleCtx = () => {
+    const d = makeDemo(), apps = new Set(["sales", "accounting", "inventory"]), sa = analyze(d, apps, "SA");
+    return { sa, sState: { ...state, data: d, apps, profile: { ...state.profile, company: "Al Noor Trading" } } };
+  };
+
+  if (scratch || thin) {
+    const o = { apps: state.apps, APPS, LINKS, appName, cName, obl: obligations(country, state.profile.revenue), reason: thin ? "thin" : "scratch", go,
+      decisionsHTML: scratch ? decisionsHTML(state) : "" };
+    if (!STILL || STILL === "study") await runStudy(v, { title: L(`Designing the system for ${esc(state.profile.company)}`, `تصميم نظام ${esc(state.profile.company)}`),
+      steps: designSteps({ state, apps: state.apps, cName, links: LINKS.filter(([p, q]) => state.apps.has(p) && state.apps.has(q)).length, obl: o.obl.length }) });
+    const sc = sampleCtx(), money = n => `${sc.sa.cur} ${fmt(round(n))}`;
+    const deadline = o.obl.some(x => x.deadline);
+    const bp = blueprintHTML(state, o), cut = bp.indexOf("</header>") + "</header>".length;
+    v.innerHTML = `<article class="wr" id="ans">${bp.slice(0, cut)}${bizScratchHTML(state, cName)}${bp.slice(cut)}
+      ${chooserHTML([
+        { k: "sample", icon: "◎", t: L("See the analysis I'd run for you", "شاهد التحليل الذي سأجريه لك"), p: L("Every view, on a sample distributor, so you know what your own data will show.", "كل الزوايا، على موزع نموذجي، لتعرف ما ستُظهره بياناتك.") },
+        { k: "solutions", icon: "◆", t: L("What I can do for you", "ما يمكنني فعله لك"), p: L("The engagements that build this blueprint, with time and target.", "الأعمال التي تبني هذا المخطط، بالمدة والهدف.") },
+        { k: "pace", icon: "↻", t: L("Remind me when my data is ready", "ذكّرني حين تجهز بياناتي"), p: L("A weekly nudge to bring your files, by email, Telegram or WhatsApp.", "تذكير أسبوعي لإحضار ملفاتك، بالبريد أو تيليجرام أو واتساب.") }])}
+      <div class="reveal" id="rv-sample" hidden></div>
+      <div class="reveal" id="rv-solutions" hidden>${solutionsHTML(state, { einv: deadline }, { compliance: {} }, n => n, state.apps)}</div>
+      <div class="reveal" id="rv-pace" hidden>${paceBlock(state, sc.sa, money)}</div>
+      ${nextBlock(state)}</article>`;
+    document.body.classList.add("in-war");
+    wireBlueprint(v, state, o);
+    v.querySelectorAll(".bz").forEach(p => { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { p.classList.add("in"); io.disconnect(); } }), { threshold: 0.15 }); STILL ? p.classList.add("in") : io.observe(p); });
+    const open = id => { const r = v.querySelector("#rv-" + id); v.querySelectorAll(".reveal").forEach(x => { if (x !== r) x.hidden = true; }); r.hidden = false;
+      if (id === "sample" && !r.dataset.done) { r.dataset.done = 1; r.innerHTML = `<div class="bp-divide"><span>${L("Sample company", "شركة نموذجية")}</span><h3>${L("This is what your data will show.", "هذا ما ستُظهره بياناتك.")}</h3><p>${L("Al Noor Trading, a distributor in Riyadh. Same methods; your numbers once your files are in.", "شركة النور التجارية، موزع في الرياض. الأساليب نفسها؛ وأرقامك حين تصل ملفاتك.")}</p></div><div id="sampleHost"></div>`;
+        const host = r.querySelector("#sampleHost"), F = sc.sa.findings;
+        warRoom(host, sc.sState, sc.sa, F, { money, asOf: asOfText(sc.sa), appNames: [...sc.sState.apps].map(appName), country: "SA", cName: countryName("SA"), sinceBar: "", kpiStrip: kpiStrip(sc.sa), paceHTML: "", nextHTML: "", methodHTML: methodText(state, asOfText(sc.sa), true), sample: true, embedded: true });
+        wireEvidence(host, F); }
+      requestAnimationFrame(() => { r.classList.add("in"); r.querySelectorAll("section").forEach(x => x.classList.add("in")); r.scrollIntoView({ behavior: "smooth", block: "start" }); }); };
+    wireChooser(v, { sample: () => open("sample"), solutions: () => open("solutions"), pace: () => open("pace") });
+    wirePace(v, state, sc.sa);
+    return;
   }
 
-  const kpiStrip = `<section class="kpis wr-kpis">${a.kpis.map(k => `<div class="kpi"><span>${k.label}</span><b>${k.money ? `<small>${cur}</small>${short(k.value)}` : k.pct ? `${k.value}<small>%</small>` : fmt(k.value)}</b>${k.sub ? `<em>${esc(k.sub)}</em>` : ""}${k.id === "rev" ? spark(a.series.revenue) : ""}</div>`).join("")}</section>`;
-  const nextHTML = `<section class="block nextblk">
-      <div><h3>${L("Want this done with you, not just for you?", "تريد تنفيذ ذلك معك، لا لك فقط؟")}</h3><p>${L("I'm Abedellah, the consultant behind AURA-VISION. Bring this report to a 30-minute call and we'll turn the roadmap into dates.", "أنا عبدالله، المستشار وراء AURA-VISION. أحضر هذا التقرير إلى مكالمة مدتها 30 دقيقة ونحوّل الخارطة إلى مواعيد.")}</p></div>
-      <a class="btn primary" href="mailto:aabusuhaiban@gmail.com?subject=${encodeURIComponent("AURA-VISION report: " + state.profile.company)}">${L("Book a call with Abedellah", "احجز مكالمة مع عبدالله")}</a></section>`;
-  const methodHTML = `<p class="fine method">${L(`How this was worked out: every figure is calculated in your browser from the rows you uploaded${state.demo || sample ? " (here, the sample company)" : ""}. Overdue means past the due date on ${asOf}. Dead stock means no movement for more than 180 days. Category growth compares the last six months with the six before, against your overall trend. The methods are named after the firms and products known for them; AURA-VISION is not affiliated with any of them. Tax rules are as researched in December 2026; confirm them with your tax adviser.`, `طريقة الحساب: كل رقم محسوب داخل متصفحك من الصفوف التي رفعتها${state.demo || sample ? " (هنا، الشركة النموذجية)" : ""}. المتأخر يعني تجاوز موعد الاستحقاق في ${asOf}. المخزون الراكد يعني عدم الحركة لأكثر من 180 يوماً. نمو الفئات يقارن الأشهر الستة الأخيرة بالستة التي قبلها، مقابل اتجاهك العام. الأساليب مسماة بأسماء الشركات والمنتجات المعروفة بها، وAURA-VISION غير تابع لأي منها. القواعد الضريبية وفق بحث ديسمبر 2026؛ تأكد منها مع مستشارك الضريبي.`)}</p>`;
-  warRoom(v, vState, a, F, { money, asOf, appNames, country, cName: countryName(country), sinceBar: sample ? "" : sinceLast(state, a, money), kpiStrip, paceHTML: paceBlock(state, a, money), nextHTML, methodHTML, before, sample, onMount });
-
-  // evidence
-  const dlg = v.querySelector("#rows");
-  v.querySelectorAll("[data-rows]").forEach(b => b.onclick = () => {
-    const f = F.find(x => x.id === b.dataset.rows); const e = f.evidence;
-    v.querySelector("#rowsBody").innerHTML = `<h3>${esc(f.title)}</h3><p class="muted">${L(`${e.rows.length} rows from your files. This is the working behind the number.`, `${e.rows.length} صفاً من ملفاتك. هذه طريقة الوصول إلى الرقم.`)}</p>
-      <div class="tbl"><table><thead><tr>${e.cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${e.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-    dlg.showModal();
-  });
+  const cur = a.cur, money = n => `${cur} ${fmt(round(n))}`, F = a.findings, asOf = asOfText(a);
+  const ins = insights({ ...state.data, asOf: a.asOf }, state.apps, country, a);
+  if (!STILL || STILL === "study") await runStudy(v, { title: L(`Reading ${esc(state.profile.company)}`, `قراءة ${esc(state.profile.company)}`), steps: studySteps({ state, a, ins }), hyp: ins.hyp });
+  warRoom(v, state, a, F, { money, asOf, appNames: [...state.apps].map(appName), country, cName, sinceBar: sinceLast(state, a, money), kpiStrip: kpiStrip(a), paceHTML: paceBlock(state, a, money), nextHTML: nextBlock(state), methodHTML: methodText(state, asOf, state.demo) });
+  wireEvidence(v, F);
   v.querySelector("#pdf").onclick = () => window.print();
   v.querySelector("#restart").onclick = () => location.reload();
   v.querySelector("#mail").onclick = () => mailForm(v, a, state);
   wirePace(v, state, a);
+}
+
+function asOfText(a) { return new Date(a.asOf + "T00:00:00Z").toLocaleDateString(L("en-GB", "ar-SA-u-nu-latn-ca-gregory"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
+function kpiStrip(a) { const cur = a.cur; return `<section class="kpis wr-kpis">${a.kpis.map(k => `<div class="kpi"><span>${k.label}</span><b>${k.money ? `<small>${cur}</small>${short(k.value)}` : k.pct ? `${k.value}<small>%</small>` : fmt(k.value)}</b>${k.sub ? `<em>${esc(k.sub)}</em>` : ""}${k.id === "rev" ? spark(a.series.revenue) : ""}</div>`).join("")}</section>`; }
+function nextBlock(state) { return `<section class="block nextblk">
+      <div><h3>${L("Want this done with you, not just for you?", "تريد تنفيذ ذلك معك، لا لك فقط؟")}</h3><p>${L("I'm Abedellah, the consultant behind AURA-VISION. Bring this page to a 30-minute call and we'll turn the roadmap into dates.", "أنا عبدالله، المستشار وراء AURA-VISION. أحضر هذه الصفحة إلى مكالمة مدتها 30 دقيقة ونحوّل الخارطة إلى مواعيد.")}</p></div>
+      <a class="btn primary" href="mailto:aabusuhaiban@gmail.com?subject=${encodeURIComponent("AURA-VISION report: " + state.profile.company)}">${L("Book a call with Abedellah", "احجز مكالمة مع عبدالله")}</a></section>`; }
+function methodText(state, asOf, sample) { return `<p class="fine method">${L(`How this was worked out: every figure is calculated in your browser from the rows you uploaded${sample ? " (here, the sample company)" : ""}. Overdue means past the due date on ${asOf}. Dead stock means no movement for more than 180 days. Discounts compare each line's price with the product's list price. Cash releases assume collections return to your average terms and stock to 30 days of cover. The methods are named after the firms and products known for them; AURA-VISION is not affiliated with any of them. Tax rules are as researched in December 2026; confirm them with your tax adviser.`, `طريقة الحساب: كل رقم محسوب داخل متصفحك من الصفوف التي رفعتها${sample ? " (هنا، الشركة النموذجية)" : ""}. المتأخر يعني تجاوز موعد الاستحقاق في ${asOf}. المخزون الراكد يعني عدم الحركة لأكثر من 180 يوماً. الخصومات تقارن سعر كل بند بسعر القائمة للمنتج. تحرير النقد يفترض عودة التحصيل إلى متوسط شروطك والمخزون إلى تغطية 30 يوماً. الأساليب مسماة بأسماء الشركات والمنتجات المعروفة بها، وAURA-VISION غير تابع لأي منها. القواعد الضريبية وفق بحث ديسمبر 2026؛ تأكد منها مع مستشارك الضريبي.`)}</p>`; }
+function decisionsHTML(state) { const tr2 = p => L(p[0], p[1]);
+  return [...state.apps].map(x => `<div><h4>${appName(x)}</h4><ul>${(SCRATCH[x] || []).map(q => { const picked = (state.scratch || {})[x + ":" + q.k] || [];
+    return `<li><span>${tr2(q.t)}</span><b>${picked.length ? picked.map(val => tr2(q.opts.find(o => o.v === val)?.t || [val, val])).join(L(", ", "، ")) : L("To decide in the workshop", "يُحدد في الورشة")}</b></li>`; }).join("")}</ul></div>`).join(""); }
+function wireEvidence(v, F) {
+  const dlg = v.querySelector("#rows"); if (!dlg) return;
+  v.querySelectorAll("[data-rows]").forEach(b => b.onclick = () => {
+    const f = F.find(x => x.id === b.dataset.rows); if (!f) return; const e = f.evidence;
+    v.querySelector("#rowsBody").innerHTML = `<h3>${esc(f.title)}</h3><p class="muted">${L(`${e.rows.length} rows from your files. This is the working behind the number.`, `${e.rows.length} صفاً من ملفاتك. هذه طريقة الوصول إلى الرقم.`)}</p>
+      <div class="tbl"><table><thead><tr>${e.cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${e.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    dlg.showModal();
+  });
 }
 
 function chapter(f, i, a, money) {

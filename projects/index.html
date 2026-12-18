@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Lab | Projects by Abedellah Abusuhaiban</title>
 <meta name="description" content="Projects by Abedellah Abusuhaiban. Pick a channel: AURA-VISION is live, the next ones are loading.">
-<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="hub.css?v=11">
 <script type="importmap">
 { "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
 </script>
@@ -38,8 +38,9 @@
 <div class="marquee" aria-hidden="true"><div><span>AURA-VISION</span><span>Project 02</span><span>Project 03</span><span>Project 04</span><span>AURA-VISION</span><span>Project 02</span><span>Project 03</span><span>Project 04</span></div></div>
 <div class="flash" id="flash"></div>
 
+<script>if (sessionStorage.getItem("labFromPortfolio")) { sessionStorage.removeItem("labFromPortfolio"); document.documentElement.classList.add("crt-on"); }</script>
 <script type="module">
-import { startHub, PROJECTS } from "./hub.js";
+import { startHub, PROJECTS } from "./hub.js?v=11";
 const q = new URLSearchParams(location.search), still = q.get("still");
 let ar = (localStorage.getItem("auraLang") || "en") === "ar";
 const T = { sub: ["Projects by Abedellah Abusuhaiban", "مشاريع عبدالله أبو صهيبان"], back: ["Back to the portfolio", "العودة إلى الملف المهني"], hint: ["Use ← → or click a card. Enter to start.", "استخدم الأسهم أو انقر بطاقة. Enter للبدء."],

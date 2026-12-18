@@ -32,8 +32,8 @@ export function startHub(canvas, { onSelect, manual } = {}) {
       float n(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       void main(){ vec3 p = vP * 3.; float f = n(p)*.55 + n(p*2.1+uT*.01)*.3 + n(p*4.3)*.15;
-        vec3 base = mix(vec3(.012,.014,.04), vec3(.05,.03,.13), smoothstep(.35,.85,f));
-        base += vec3(.10,.06,.28) * pow(max(0., 1. - length(vP.xy - vec2(.15,.05))*1.4), 3.) * .9;
+        vec3 base = mix(vec3(.012,.012,.015), vec3(.05,.05,.06), smoothstep(.35,.85,f));
+        base += vec3(.09,.09,.11) * pow(max(0., 1. - length(vP.xy - vec2(.15,.05))*1.4), 3.) * .9;
         base += vec3(.02,.09,.16) * pow(max(0., 1. - length(vP.xy + vec2(.55,.25))*1.6), 3.) * .6;
         gl_FragColor = vec4(base, 1.); }` }));
   scene.add(dome);
@@ -43,13 +43,13 @@ export function startHub(canvas, { onSelect, manual } = {}) {
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdfe3ff, size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false })));
 
   /* ---- light ---- */
-  scene.add(new THREE.HemisphereLight(0xcfd2ff, 0x140c26, 0.55));
+  scene.add(new THREE.HemisphereLight(0xcfd2ff, 0x0c0d10, 0.55));
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key);
-  const rimV = new THREE.PointLight(0x7a5cff, 30, 12, 1.6); rimV.position.set(-3, 1.5, -2); scene.add(rimV);
+  const rimV = new THREE.PointLight(0x6f9bff, 30, 12, 1.6); rimV.position.set(-3, 1.5, -2); scene.add(rimV);
   const rimC = new THREE.PointLight(0x4fd8ff, 14, 10, 1.6); rimC.position.set(3, -1, -1.5); scene.add(rimC);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0x0a0a1a, side: THREE.BackSide })));
-  [[0xffffff, V(0, 6, 4), 6], [0x7a5cff, V(-6, 1, -2), 4], [0x4fd8ff, V(6, 0, 1), 3]].forEach(([c, p, s]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3), side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(0, 0, 0); envScene.add(m); });
+  const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0x0b0b0d, side: THREE.BackSide })));
+  [[0xffffff, V(0, 6, 4), 6], [0x6f9bff, V(-6, 1, -2), 4], [0x4fd8ff, V(6, 0, 1), 3]].forEach(([c, p, s]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3), side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(0, 0, 0); envScene.add(m); });
   scene.environment = pmrem.fromScene(envScene, 0.04).texture;
 
   /* ---- light rays behind the TV ---- */
@@ -59,7 +59,7 @@ export function startHub(canvas, { onSelect, manual } = {}) {
       void main(){ vec2 p = vUv - .5; float a = atan(p.y, p.x), r = length(p);
         float rays = pow(.5 + .5*sin(a*18. + uT*.25), 8.) * .8 + pow(.5 + .5*sin(a*7. - uT*.15), 14.) * .6;
         float fall = smoothstep(.5, .05, r) * smoothstep(0., .08, r);
-        vec3 c = mix(vec3(.42,.34,1.), vec3(.38,.85,1.), .5 + .5*sin(a*2. + uT*.1));
+        vec3 c = mix(vec3(1.,.5,.22), vec3(.45,.72,1.), .5 + .5*sin(a*2. + uT*.1));
         float k = rays * fall * uA + smoothstep(.22,.0,r) * .55 * uA;
         gl_FragColor = vec4(c * k, k); }` }));
   rays.position.set(0, 0.1, -2.2); scene.add(rays);
@@ -108,18 +108,18 @@ export function startHub(canvas, { onSelect, manual } = {}) {
     g.clearRect(0, 0, W, H);
     const r = 26; g.save(); g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, r); g.clip();
     if (p.live) {
-      const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#1b1450"); gr.addColorStop(0.55, "#3a2bb8"); gr.addColorStop(1, "#5fd6ff"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#120c08"); gr.addColorStop(0.5, "#b8401a"); gr.addColorStop(1, "#ffb067"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       for (let k = 0; k < 6; k++) { g.strokeStyle = `rgba(255,255,255,${0.12 + k * 0.03})`; g.lineWidth = 2; g.beginPath(); g.ellipse(W * 0.72, H * 0.55, 40 + k * 26 + Math.sin(t + k) * 4, 16 + k * 10, -0.4, 0, Math.PI * 2); g.stroke(); }
       g.fillStyle = "#fff"; g.font = "800 50px Syne, sans-serif"; g.fillText("AURA-", 30, H - 92); g.fillText("VISION", 30, H - 42);
       g.font = "500 22px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(255,255,255,.8)"; g.fillText("CH " + p.ch + "  ·  LIVE", 30, 48);
       g.fillStyle = "#d4ff3a"; g.beginPath(); g.arc(W - 40, 40, 9 + Math.sin(t * 4) * 2, 0, Math.PI * 2); g.fill();
     } else {
       const img = g.createImageData(W, H); for (let k = 0; k < img.data.length; k += 4) { const v = Math.random() * 90; img.data[k] = v; img.data[k + 1] = v; img.data[k + 2] = v + 20; img.data[k + 3] = 255; } g.putImageData(img, 0, 0);
-      g.fillStyle = "rgba(8,8,22,.62)"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(10,10,11,.62)"; g.fillRect(0, 0, W, H);
       g.fillStyle = "rgba(255,255,255,.85)"; g.font = "500 22px 'Space Grotesk', sans-serif"; g.fillText("CH " + p.ch + "  ·  IN THE LAB", 30, 48);
       g.font = "700 46px 'Space Grotesk', sans-serif"; g.fillStyle = "#fff"; g.fillText(p.name, 30, H - 86);
       g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(30, H - 56, W - 60, 12);
-      const w = (W - 60) * (p.load + Math.sin(t * 1.3 + p.load * 9) * 0.004); g.fillStyle = "#b8adff"; g.fillRect(30, H - 56, w, 12);
+      const w = (W - 60) * (p.load + Math.sin(t * 1.3 + p.load * 9) * 0.004); g.fillStyle = "#d6dce6"; g.fillRect(30, H - 56, w, 12);
       g.font = "600 20px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText(`LOADING ${Math.round(p.load * 100)}%`, W - 190, 48);
     }
     g.restore();
@@ -131,10 +131,10 @@ export function startHub(canvas, { onSelect, manual } = {}) {
   function drawScreen(t, p, flip) {
     const g = sx, W = 640, H = 480;
     if (p.live && flip > 0.4) {
-      const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 420); gr.addColorStop(0, "#3e2fd0"); gr.addColorStop(0.6, "#120d3c"); gr.addColorStop(1, "#05040f"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 420); gr.addColorStop(0, "#c2481c"); gr.addColorStop(0.55, "#2a120a"); gr.addColorStop(1, "#060403"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       // orbiting app glyphs
       for (let k = 0; k < 6; k++) { const a = t * 0.7 + k / 6 * Math.PI * 2, x = W / 2 + Math.cos(a) * 190, y = H / 2 + Math.sin(a) * 70;
-        g.fillStyle = `rgba(184,173,255,${0.35 + 0.35 * Math.sin(a)})`; g.beginPath(); g.roundRect(x - 22, y - 22, 44, 44, 10); g.fill(); }
+        g.fillStyle = `rgba(214,220,230,${0.35 + 0.35 * Math.sin(a)})`; g.beginPath(); g.roundRect(x - 22, y - 22, 44, 44, 10); g.fill(); }
       g.fillStyle = "#fff"; g.font = "800 54px Syne, sans-serif"; g.textAlign = "center"; g.fillText("AURA-VISION", W / 2, H / 2 + 24);
       g.font = "500 22px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(230,232,255,.85)"; g.fillText("advisory ERP  ·  press start", W / 2, H / 2 + 70); g.textAlign = "left";
       g.font = "600 22px 'Space Grotesk', sans-serif"; g.fillStyle = "#d4ff3a"; g.fillText("CH 01", 30, 44);
@@ -143,9 +143,9 @@ export function startHub(canvas, { onSelect, manual } = {}) {
       for (let k = 0; k < img.data.length; k += 4) { const v = Math.random() * 255; img.data[k] = v * 0.9; img.data[k + 1] = v * 0.9; img.data[k + 2] = v; img.data[k + 3] = 255; }
       const tmp = document.createElement("canvas"); tmp.width = W / 2; tmp.height = H / 2; tmp.getContext("2d").putImageData(img, 0, 0);
       g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, W, H);
-      g.fillStyle = "rgba(10,8,30,.55)"; g.fillRect(0, H / 2 - 60, W, 120);
+      g.fillStyle = "rgba(12,11,12,.55)"; g.fillRect(0, H / 2 - 60, W, 120);
       g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 46px 'Space Grotesk', sans-serif"; g.fillText(p.live ? "TUNING" : "IN THE LAB", W / 2, H / 2 + 4);
-      g.font = "600 22px 'Space Grotesk', sans-serif"; g.fillStyle = "#b8adff"; g.fillText(p.live ? "" : `CH ${p.ch}  ·  LOADING ${Math.round(p.load * 100)}%`, W / 2, H / 2 + 42); g.textAlign = "left";
+      g.font = "600 22px 'Space Grotesk', sans-serif"; g.fillStyle = "#d6dce6"; g.fillText(p.live ? "" : `CH ${p.ch}  ·  LOADING ${Math.round(p.load * 100)}%`, W / 2, H / 2 + 42); g.textAlign = "left";
     }
     for (let y = 0; y < H; y += 3) { g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, y, W, 1); }
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.8); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = v; g.fillRect(0, 0, W, H);

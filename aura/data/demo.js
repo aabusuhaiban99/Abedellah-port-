@@ -68,8 +68,10 @@ export function makeDemo() {
       let net = 0; const nl = int(2, 7);
       for (let j = 0; j < nl; j++) {
         const p = pprod(); const qty = int(5, 60) * (c.weight > 5 ? 3 : 1);
-        const amount = +(qty * p.price).toFixed(2); net += amount;
-        lines.push({ invoice: id, sku: p.sku, qty, price: p.price, amount });
+        // key accounts get a standing discount; a few smaller ones were promised one along the way
+        const disc = c.weight > 5 ? 0.07 : [0, 0, 0.02, 0.03, 0.05][parseInt(c.id.slice(1)) % 5];
+        const price = +(p.price * (1 - disc)).toFixed(2), amount = +(qty * price).toFixed(2); net += amount;
+        lines.push({ invoice: id, sku: p.sku, qty, price, amount });
       }
       const due = addDays(d, c.terms);
       // slow payers: two of the big customers pay late, and a tail of small ones
