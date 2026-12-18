@@ -361,10 +361,11 @@ p{margin:0}
 .next-files{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1.8rem 0 0}
 .next-files div{border-top:1px solid rgba(255,193,94,.25);padding-top:.6rem}
 .next-files dt{font-size:.78rem;color:var(--mist);margin-bottom:.35rem}
-.next-files dd{margin:0}
+.next-files dd{margin:0;font-weight:600;color:var(--bone,#f4efe6)}
 .next-files s{display:inline-block;position:relative;text-decoration:none;color:transparent;user-select:none;border-radius:3px;overflow:hidden;
   background:linear-gradient(90deg,#2a2016,#3a2c1c,#2a2016);background-size:200% 100%;animation:redact 2.8s linear infinite}
 @keyframes redact{to{background-position:-200% 0}}
+.tunnel{position:fixed;inset:0;width:100%;height:100%;z-index:200;background:#030201;transition:opacity .3s}.tunnel.out{opacity:1}
 .next-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:2rem}
 @media (max-width:760px){.next{align-items:end}.next-copy{max-width:none;padding-top:13rem}.next-files{grid-template-columns:1fr 1fr}}
 
@@ -692,17 +693,17 @@ footer{border-top:1px solid var(--line);padding:2rem 0 3rem;color:var(--mist);fo
   <div class="next" id="next">
     <canvas class="next-map" id="nextMap" aria-hidden="true"></canvas>
     <div class="next-copy">
-      <p class="next-k"><i aria-hidden="true"></i>In development</p>
-      <h3 class="next-h" data-scramble>Something big is coming.</h3>
-      <p class="next-p">The next chapter of my digital transformation work: <b data-scramble>ERP solutions built for the MENA region</b>, and <b data-scramble>AI that solves real problems inside the business tools</b> teams already use.</p>
-      <dl class="next-files" aria-label="Project details, not yet public">
-        <div><dt>Codename</dt><dd><s>Not yet public</s></dd></div>
-        <div><dt>First market</dt><dd><s>Not yet public</s></dd></div>
-        <div><dt>Launch</dt><dd><s>Not yet public</s></dd></div>
+      <p class="next-k"><i aria-hidden="true"></i>The Lab: project 01 is live</p>
+      <h3 class="next-h" data-scramble>AURA-VISION</h3>
+      <p class="next-p">An advisory ERP for the MENA region. Bring your <b data-scramble>accounting, sales, inventory, CRM, HR and projects data</b>, and get what a consultant would give you: <b data-scramble>the answer, the evidence and a 90-day plan</b>, with your country's tax rules built in.</p>
+      <dl class="next-files" aria-label="Project details">
+        <div><dt>Areas</dt><dd>Six, read together</dd></div>
+        <div><dt>Markets</dt><dd>15 MENA countries</dd></div>
+        <div><dt>Next</dt><dd>Three more loading</dd></div>
       </dl>
       <div class="next-actions">
-        <a class="btn" href="mailto:aabusuhaiban@gmail.com?subject=Tell%20me%20when%20it%20launches">Tell me first</a>
-        <button class="btn ghost" type="button" data-ask="What is he building next?">Ask Vega about it</button>
+        <a class="btn" href="projects/index.html" data-enter>Enter the Lab</a>
+        <button class="btn ghost" type="button" data-ask="What is AURA-VISION?">Ask Vega about it</button>
       </div>
     </div>
   </div>
@@ -1160,5 +1161,38 @@ $("#copyBtn").addEventListener("click", async e => {
 <script src="assets/vega-kb.js"></script>
 <script src="assets/vega.js"></script>
 <script type="module" src="assets/js/guide-dock.js"></script>
+
+<script>
+/* The way into AURA-VISION: a short flight down a tunnel of screens, then the page changes. */
+(() => {
+  const link = document.querySelector("[data-enter]"); if (!link) return;
+  link.addEventListener("click", e => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    const cv = document.createElement("canvas"); cv.className = "tunnel"; document.body.append(cv);
+    const dpr = Math.min(devicePixelRatio, 2), W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr, g = cv.getContext("2d");
+    const N = 140, cards = Array.from({ length: N }, (_, i) => ({ a: (i * 137.5) % 360 * Math.PI / 180, z: Math.random(), r: 0.55 + Math.random() * 0.55, hue: Math.random() }));
+    const t0 = performance.now(), DUR = 1150;
+    (function frame(now) {
+      const t = Math.min(1, (now - t0) / DUR), sp = 0.004 + t * t * 0.05;
+      g.fillStyle = `rgba(3,2,1,${0.35 + t * 0.4})`; g.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, F = Math.min(W, H) * 0.6;
+      for (const c of cards) {
+        c.z -= sp; if (c.z <= 0.02) c.z += 1;
+        const s = F / (c.z * 6), x = cx + Math.cos(c.a + t * 0.6) * c.r * s, y = cy + Math.sin(c.a + t * 0.6) * c.r * s * 0.8;
+        const w = s * 0.16, h = w * 0.62, al = Math.min(1, (1 - c.z) * 1.4) * (1 - t * 0.3);
+        g.save(); g.translate(x, y); g.rotate(c.a + Math.PI / 2);
+        g.fillStyle = `rgba(${28 + c.hue * 20},${18 + c.hue * 10},8,${al * 0.8})`; g.fillRect(-w / 2, -h / 2, w, h);
+        g.strokeStyle = `rgba(255,${180 + c.hue * 40},${90 + c.hue * 40},${al})`; g.lineWidth = Math.max(1, w * 0.012); g.strokeRect(-w / 2, -h / 2, w, h);
+        g.restore();
+      }
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * (0.08 + t * 0.5));
+      glow.addColorStop(0, `rgba(255,214,150,${t * 0.9})`); glow.addColorStop(1, "rgba(255,180,90,0)"); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      if (t < 1) requestAnimationFrame(frame);
+      else { cv.classList.add("out"); sessionStorage.setItem("auraFromTunnel", "1"); location.href = link.href; }
+    })(t0);
+  });
+})();
+</script>
 </body>
 </html>

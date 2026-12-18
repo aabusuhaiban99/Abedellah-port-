@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lab | Projects by Abedellah Abusuhaiban</title>
+<meta name="description" content="Projects by Abedellah Abusuhaiban. Pick a channel: AURA-VISION is live, the next ones are loading.">
+<link rel="stylesheet" href="hub.css">
+<script type="importmap">
+{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="hub" aria-label="A retro TV floating in space, with project cards orbiting it" role="img"></canvas>
+
+<header class="hud-top">
+  <a class="lab" href="index.html"><b>The Lab</b><span data-t="sub">Projects by Abedellah Abusuhaiban</span></a>
+  <nav><button class="pill" id="lang" type="button" lang="ar">العربية</button><a class="pill" href="../index.html#next" data-t="back">Back to the portfolio</a></nav>
+</header>
+
+<main class="hud-bottom">
+  <div class="now" aria-live="polite">
+    <span class="ch" id="ch">01</span>
+    <div>
+      <p class="status" id="status"><i></i><span>Live</span></p>
+      <h1 id="title">AURA-VISION</h1>
+      <p class="line" id="line">Advisory ERP for the MENA region</p>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="arrow" id="prev" type="button" aria-label="Previous project">‹</button>
+    <button class="start" id="start" type="button"><span>Press start</span></button>
+    <button class="arrow" id="next" type="button" aria-label="Next project">›</button>
+  </div>
+</main>
+<p class="hint" data-t="hint">Use ← → or click a card. Enter to start.</p>
+
+<div class="marquee" aria-hidden="true"><div><span>AURA-VISION</span><span>Project 02</span><span>Project 03</span><span>Project 04</span><span>AURA-VISION</span><span>Project 02</span><span>Project 03</span><span>Project 04</span></div></div>
+<div class="flash" id="flash"></div>
+
+<script type="module">
+import { startHub, PROJECTS } from "./hub.js";
+const q = new URLSearchParams(location.search), still = q.get("still");
+let ar = (localStorage.getItem("auraLang") || "en") === "ar";
+const T = { sub: ["Projects by Abedellah Abusuhaiban", "مشاريع عبدالله أبو صهيبان"], back: ["Back to the portfolio", "العودة إلى الملف المهني"], hint: ["Use ← → or click a card. Enter to start.", "استخدم الأسهم أو انقر بطاقة. Enter للبدء."],
+  live: ["Live", "متاح الآن"], start: ["Press start", "ابدأ"], lab: ["In the lab", "قيد البناء"], tell: ["Tell me when it's ready", "أخبرني عند جاهزيته"], loading: ["Loading", "جارٍ التحميل"] };
+const t = k => T[k][ar ? 1 : 0];
+const $ = id => document.getElementById(id);
+function show(p) {
+  $("ch").textContent = p.ch; $("title").textContent = p.name; $("line").textContent = ar ? p.line_ar : p.line;
+  $("status").className = "status " + (p.live ? "live" : "lab");
+  $("status").querySelector("span").textContent = p.live ? t("live") : `${t("loading")} ${Math.round(p.load * 100)}%`;
+  $("start").querySelector("span").textContent = p.live ? t("start") : t("tell");
+  $("start").classList.toggle("locked", !p.live);
+}
+function lang() { document.documentElement.lang = ar ? "ar" : "en"; document.documentElement.dir = ar ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t)); $("lang").textContent = ar ? "English" : "العربية"; show(PROJECTS[hub.sel]); }
+const hub = startHub($("hub"), { onSelect: p => show(p), manual: !!still });
+hub.onZoomed = p => { $("flash").classList.add("on"); sessionStorage.setItem("auraFromLab", "1"); setTimeout(() => location.href = p.href, 380); };
+$("prev").onclick = () => hub.prev(); $("next").onclick = () => hub.next();
+$("start").onclick = () => { const p = PROJECTS[hub.sel]; if (p.live) { document.body.classList.add("going"); hub.start(); } else location.href = `mailto:aabusuhaiban@gmail.com?subject=${encodeURIComponent("Tell me when " + p.name + " is ready")}`; };
+addEventListener("keydown", e => { if (e.key === "ArrowRight") (ar ? hub.prev : hub.next)(); if (e.key === "ArrowLeft") (ar ? hub.next : hub.prev)(); if (e.key === "Enter") $("start").click(); });
+$("lang").onclick = () => { ar = !ar; localStorage.setItem("auraLang", ar ? "ar" : "en"); lang(); };
+lang(); show(PROJECTS[0]);
+if (still) { const n = +q.get("sel") || 0; hub.select(n); for (let k = 0; k < 120; k++) hub.render(k / 30); }
+document.body.classList.add("ready");
+</script>
+</body>
+</html>

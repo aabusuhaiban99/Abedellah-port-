@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA-VISION | Advisory ERP by Abedellah Abusuhaiban</title>
+<meta name="description" content="AURA-VISION reads your accounting, sales, inventory, CRM, HR and projects data the way a consultant would, and gives you the answer, the evidence and the plan.">
+<link rel="stylesheet" href="aura.css?v=6c">
+<link rel="stylesheet" href="warroom.css?v=6c">
+<script type="importmap">
+{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
+</script>
+</head>
+<body class="stage-desk">
+<canvas id="desk" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="corridor" aria-hidden="true"><i></i><i></i></div>
+
+<header class="top">
+  <a class="mark" href="index.html" aria-label="AURA-VISION home">
+    <span class="mark-word">AURA<span class="mark-dash">-</span>VISION</span>
+    <span class="mark-sub" data-i18n="markSub">Advisory ERP, by Abedellah Abusuhaiban</span>
+  </a>
+  <nav class="top-nav" aria-label="Site">
+    <button class="lang" type="button" lang="ar">العربية</button>
+    <a class="back" href="../projects/index.html" data-i18n="back">Back to the Lab</a>
+  </nav>
+</header>
+
+<main class="welcome" id="welcome">
+  <p class="vega-line" id="vegaLine"><span class="who" data-i18n="vegaWho">Vega</span><span class="said" id="said">I'm putting the finishing touches on your workspace.</span></p>
+  <h1 class="hero-title" data-i18n="heroTitle">Read your business<br>like a consultant would.</h1>
+  <p class="hero-sub" data-i18n="heroSub">Choose the areas you run. Bring your data or start from scratch. Get the answer, the evidence behind it and a plan you can act on Monday.</p>
+  <div class="cta">
+    <button class="btn primary" id="start" type="button" data-i18n="start">Start the diagnosis</button>
+    <button class="btn ghost" id="demo" type="button" data-i18n="demo">Try a sample company</button>
+  </div>
+  <p class="trust"><i aria-hidden="true"></i><span data-i18n="trust">Your files are checked in your browser. Only anonymous summaries reach the AI, and only when you say so.</span></p>
+</main>
+
+<div class="flow" id="flow" aria-live="off"></div>
+
+<ol class="rail" aria-label="How it works">
+  <li class="on"><b data-i18n="r1">Profile</b><span data-i18n="r1s">Who you are, where you operate</span></li>
+  <li><b data-i18n="r2">Apps</b><span data-i18n="r2s">The areas to read</span></li>
+  <li><b data-i18n="r3">Data</b><span data-i18n="r3s">Templates, checks, fixes</span></li>
+  <li><b data-i18n="r4">Answer</b><span data-i18n="r4s">Dashboard, flow, plan</span></li>
+</ol>
+
+<script type="module">
+import { startDesk } from "./js/desk.js?v=6c";
+import { mount, go, state, loadDemo } from "./js/app.js?v=6c";
+import { apply, setLang, lang, S } from "./js/i18n.js";
+apply();
+document.querySelector(".lang").onclick = () => { setLang(lang() === "ar" ? "en" : "ar"); said.textContent = S(document.body.classList.contains("greeted") ? "hello" : "working"); };
+if (sessionStorage.getItem("auraFromLab") || sessionStorage.getItem("auraFromTunnel")) { sessionStorage.removeItem("auraFromLab"); sessionStorage.removeItem("auraFromTunnel"); document.body.classList.add("arrive"); }
+const q = new URLSearchParams(location.search);
+const still = q.get("still");
+if (q.get("lang")) setLang(q.get("lang"));
+if (still) document.body.classList.add("still");
+const desk = startDesk(document.getElementById("desk"), { manual: !!still });
+window.__desk = desk;
+const said = document.getElementById("said");
+said.textContent = S("working");
+function greet() { desk.greet(); document.body.classList.add("greeted"); said.textContent = S("hello"); }
+function enterFlow(step = "profile") {
+  document.body.classList.add("in-flow");
+  desk.work();
+  mount(document.getElementById("flow"), { vega: () => desk.talk(2.2) });
+  go(step);
+}
+document.getElementById("start").onclick = () => enterFlow();
+async function demo(step = "data") {
+  Object.assign(state.profile, { company: "Al Noor Trading", country: "SA", industry: "Trading and distribution", revenue: "13215136", headcount: "51 to 200", systems: "Several disconnected tools", drivers: ["Cash is tight", "E-invoicing deadline"] });
+  ["sales", "accounting", "inventory"].forEach(a => state.apps.add(a));
+  state.path = "have"; await loadDemo(); enterFlow(step);
+}
+document.getElementById("demo").onclick = () => demo();
+if (still) {
+  const T = parseFloat(q.get("t") || "6");
+  for (let t = 0; t <= T; t += 1 / 30) desk.render(t);
+  if (still === "greet") { greet(); const g = desk.t; for (let t = g; t <= g + 1.4; t += 1 / 30) desk.render(t); }
+  if (still === "data" || still === "answer") { await demo(still); desk.render(T + 0.05); }
+  if (still === "profile" || still === "apps") {
+    Object.assign(state.profile, { company: "Al Noor Trading", country: "SA", industry: "Trading and distribution", revenue: "4800000", headcount: "51 to 200", systems: "Several disconnected tools", drivers: ["Cash is tight", "E-invoicing deadline"] });
+    if (still === "apps") ["sales", "accounting", "inventory"].forEach(a => state.apps.add(a));
+    if (q.get("q")) state.q = +q.get("q");
+    enterFlow(still);
+    desk.render(T + 0.05);
+  }
+  document.body.classList.add("ready");
+} else {
+  document.body.classList.add("ready");
+  setTimeout(greet, 2600);
+}
+</script>
+</body>
+</html>

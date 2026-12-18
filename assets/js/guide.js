@@ -292,6 +292,14 @@ export class Guide {
         const d = this.torso.worldToLocal(target.clone()).sub(arm.shoulder.position).normalize();
         dir = d.lerp(V(arm.side * 0.45, -0.5, 0.75), 0.35).normalize();
         bend = 0.5 + Math.sin(t * 1.3) * 0.05; curls = [0.12, 0.1, 0.12, 0.15]; wristX = -0.35; wristY = arm.side * 0.4;
+      } else if (mode === "craft" && target && !waving) {
+        // working at the desk: both hands on the piece, small alternating adjustments
+        const ph = t * 1.9 + arm.side * 2.1;
+        const p = target.clone().add(V(arm.side * (0.11 + Math.sin(ph) * 0.025), Math.sin(ph * 1.3) * 0.03 - 0.02, Math.cos(ph) * 0.03 - 0.06));
+        dir = this.torso.worldToLocal(p).sub(arm.shoulder.position).normalize();
+        bend = 0.32 + Math.sin(ph * 0.8) * 0.08;
+        const f = Math.sin(t * 6 + arm.side) * 0.25;
+        curls = [0.45 + f, 0.25 - f * 0.6, 0.5 + f * 0.5, 0.65]; wristX = 0.35 + Math.sin(ph) * 0.12; wristY = arm.side * 1.25;
       } else if ((mode === "talk" || this.speaking) && !waving) {
         // explaining with both hands, gently
         const ph = t * 2.2 + arm.side * 1.7;
