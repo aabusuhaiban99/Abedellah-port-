@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAYPOINT | Market entry for MENA, by Abedellah Abusuhaiban</title>
+<meta name="description" content="Plan your move into Saudi Arabia, the UAE, Qatar, Kuwait, Bahrain, Oman, Jordan or Egypt: the rules, the real cases, the numbers and the order to enter.">
+<link rel="stylesheet" href="waypoint.css?v=1">
+<script type="importmap">
+{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
+</script>
+</head>
+<body class="at-route">
+
+<header class="bar">
+  <a class="brand" href="index.html" aria-label="WAYPOINT, start again">
+    <span class="brand-word">WAYPOINT</span>
+    <span class="brand-sub">Market entry for MENA, by Abedellah Abusuhaiban</span>
+  </a>
+  <a class="bar-back" href="../projects/index.html">Back to the Lab</a>
+</header>
+
+<nav class="rail" aria-label="Your journey">
+  <ol>
+    <li data-st="route"><b>1</b><span>Route</span></li>
+    <li data-st="idea"><b>2</b><span>Your business</span></li>
+    <li data-st="ask"><b>3</b><span>Vega's questions</span></li>
+    <li data-st="files"><b>4</b><span>Your files</span></li>
+    <li data-st="work"><b>5</b><span>Analysis</span></li>
+    <li data-st="plan"><b>6</b><span>Your pathway</span></li>
+  </ol>
+</nav>
+
+<!-- 1. Route -->
+<section class="hero" id="route" aria-labelledby="heroTitle">
+  <canvas id="globe" aria-label="Globe. Click a country to choose it."></canvas>
+  <div class="hero-copy">
+    <h1 id="heroTitle">Where does your business go next?</h1>
+    <p class="hero-sub">Choose where you operate today and where you want to open. Vega will interview you like an analyst, check each country's rules and real cases, and hand you a pathway with the numbers behind it.</p>
+    <div class="pick">
+      <p class="pick-q" id="qFrom">You run your business in</p>
+      <div class="chips" id="fromChips" role="radiogroup" aria-labelledby="qFrom"></div>
+      <p class="pick-q" id="qTo">You want to open in <small>choose one or more</small></p>
+      <div class="chips" id="toChips" role="group" aria-labelledby="qTo"></div>
+    </div>
+    <div class="hero-go">
+      <button class="btn go" id="toIdea" type="button" disabled>Plan this route</button>
+      <p class="route-line" id="routeLine" aria-live="polite">Pick your country first.</p>
+    </div>
+  </div>
+  <p class="globe-tip" id="globeTip" aria-hidden="true"></p>
+</section>
+
+<!-- 2 to 4. The interview -->
+<section class="desk" id="desk" hidden>
+  <aside class="vega-card" aria-label="Vega">
+    <canvas id="vega" aria-hidden="true"></canvas>
+    <div class="vega-id"><b>Vega</b><span id="vegaState">Listening</span></div>
+    <div class="route-mini" id="routeMini"></div>
+  </aside>
+  <div class="talk">
+    <ol class="thread" id="thread" aria-live="polite"></ol>
+    <div class="reply" id="reply"></div>
+  </div>
+</section>
+
+<!-- 5. Analysis -->
+<section class="work" id="work" hidden aria-labelledby="workTitle">
+  <canvas id="globe2" aria-hidden="true"></canvas>
+  <div class="work-panel">
+    <p class="work-who"><b>Vega</b> is working on your route</p>
+    <h2 id="workTitle">Building your feasibility case</h2>
+    <ol class="steps" id="steps"></ol>
+    <div class="ticker" id="ticker" aria-live="polite"></div>
+    <button class="btn ghost-light" id="skip" type="button" hidden>Show me the pathway now</button>
+  </div>
+</section>
+
+<!-- 6. Pathway -->
+<main class="plan" id="plan" hidden></main>
+
+<footer class="foot">
+  <p>WAYPOINT gives a researched first view, not legal, tax or investment advice. Confirm rules with a licensed adviser before you sign anything. Rules checked 21 December 2026.</p>
+  <p><a href="../index.html">Abedellah Abusuhaiban</a> · <a href="../projects/index.html">The Lab</a></p>
+</footer>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

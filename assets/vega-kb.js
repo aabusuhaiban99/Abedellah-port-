@@ -47,13 +47,19 @@
           <li>He built a digital transformation toolkit across data, technology and new ways of working, including the responsible use of generative AI.</li>
           <li>He practised executive communication with the Pyramid Principle.</li></ul>`,
       go: ["Certifications", "How to solve a case", "Get the CV"], nav: "#credentials" },
+    { id: "waypoint", k: ["waypoint", "market entry", "expand", "expansion", "open in saudi", "open a branch", "new market", "feasibility", "feasibility study", "franchise", "go to the gulf"],
+      a: `<p><b>WAYPOINT</b> is his second live project: a market-entry planner for Saudi Arabia, the UAE, Qatar, Kuwait, Bahrain, Oman, Jordan and Egypt.</p>
+          <ul><li>You pick where you are and where you want to open, describe the business in your own words, and I interview you like an analyst.</li>
+          <li>It checks each country's ownership, licensing, tax and local-hiring rules, each with its source and the date it was checked, and real companies that made a similar move.</li>
+          <li>You get a verdict per country, the order and the entry mode, a five-year feasibility case, your customer field and the first 90 days, with an Excel model to take away.</li></ul>`,
+      go: ["Enter the Lab", "What is AURA-VISION?"], nav: "#next" },
     { id: "next", k: ["what is he building next", "building next", "next project", "next projects", "something big", "coming soon", "secret", "what's next", "whats next", "upcoming", "launch", "aura", "aura-vision", "aura vision", "advisory erp", "project", "projects", "diagnosis"],
       a: `<p><b>AURA-VISION</b> is his first live project: an advisory ERP for the MENA region.</p>
           <ul><li>You pick the areas you run: accounting, sales, inventory, CRM, HR, projects.</li>
           <li>You bring your data through Excel templates, or design from scratch. Every row is checked, across files, with your country's tax and e-invoicing rules.</li>
           <li>You get the answer first, the money at stake, the case room tool that solves each problem, a what-if simulator and a 90-day plan.</li></ul>
           <p>Your files stay in your browser. There's a sample company if you just want to look.</p>
-          <p>It lives in <b>the Lab</b>, his projects hub, where three more projects are loading.</p>
+          <p>It lives in <b>the Lab</b>, his projects hub, next to <b>WAYPOINT</b>, and two more projects are loading.</p>
           <div class="v-actions"><a class="v-btn primary" href="projects/index.html">Enter the Lab</a></div>`,
       go: ["His Odoo work", "AI in ERP", "Contact him"], nav: "#next" },
     { id: "available", k: ["available", "availability", "notice period", "start", "when can he start", "relocate", "relocation", "remote", "where is he", "location", "based", "visa", "move to", "dubai", "saudi", "riyadh", "uae", "abroad"],

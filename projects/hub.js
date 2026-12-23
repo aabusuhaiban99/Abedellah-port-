@@ -12,7 +12,7 @@ const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlendi
 
 export const PROJECTS = [
   { id: "aura", ch: "01", name: "AURA-VISION", live: true, line: "Advisory ERP for the MENA region", line_ar: "نظام ERP استشاري لمنطقة الشرق الأوسط وشمال أفريقيا", href: "../aura/index.html", hue: 0.7 },
-  { id: "p2", ch: "02", name: "Project 02", live: false, load: 0.38, line: "Classified. AI inside procurement.", line_ar: "سري. ذكاء اصطناعي داخل المشتريات.", hue: 0.55 },
+  { id: "wp", ch: "02", name: "WAYPOINT", live: true, line: "Market entry for MENA: rules, real cases and the numbers", line_ar: "دخول أسواق الشرق الأوسط وشمال أفريقيا: القوانين والحالات الحقيقية والأرقام", href: "../waypoint/index.html", hue: 0.62 },
   { id: "p3", ch: "03", name: "Project 03", live: false, load: 0.17, line: "Classified. Built for retail in the Gulf.", line_ar: "سري. مصمم لقطاع التجزئة في الخليج.", hue: 0.9 },
   { id: "p4", ch: "04", name: "Project 04", live: false, load: 0.06, line: "Classified. Still on the whiteboard.", line_ar: "سري. ما زال على اللوح.", hue: 0.12 }
 ];
@@ -107,7 +107,16 @@ export function startHub(canvas, { onSelect, manual } = {}) {
     const { g, c, p } = cd, W = c.width, H = c.height;
     g.clearRect(0, 0, W, H);
     const r = 26; g.save(); g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, r); g.clip();
-    if (p.live) {
+    if (p.live && p.id === "wp") {
+      g.fillStyle = "#1F3BFF"; g.fillRect(0, 0, W, H);
+      const cx = W * 0.74, cy = H * 0.62, R = 150;
+      for (let la = -80; la <= 80; la += 9) for (let lo = 0; lo < 360; lo += 9) { const a = (lo + t * 12) * Math.PI / 180, b = la * Math.PI / 180, z = Math.cos(b) * Math.cos(a); if (z < 0) continue;
+        g.fillStyle = `rgba(242,238,228,${0.25 + z * 0.6})`; g.beginPath(); g.arc(cx + Math.cos(b) * Math.sin(a) * R, cy - Math.sin(b) * R, 2.2, 0, 7); g.fill(); }
+      g.strokeStyle = "#C8FF2E"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 70, cy - 20); g.quadraticCurveTo(cx - 10, cy - 110, cx + 60, cy + 10); g.stroke();
+      g.fillStyle = "#fff"; g.font = "800 56px Syne, sans-serif"; g.fillText("WAYPOINT", 30, H - 46);
+      g.font = "500 22px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillText("CH " + p.ch + "  ·  LIVE", 30, 48);
+      g.fillStyle = "#d4ff3a"; g.beginPath(); g.arc(W - 40, 40, 9 + Math.sin(t * 4) * 2, 0, Math.PI * 2); g.fill();
+    } else if (p.live) {
       const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#120c08"); gr.addColorStop(0.5, "#b8401a"); gr.addColorStop(1, "#ffb067"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       for (let k = 0; k < 6; k++) { g.strokeStyle = `rgba(255,255,255,${0.12 + k * 0.03})`; g.lineWidth = 2; g.beginPath(); g.ellipse(W * 0.72, H * 0.55, 40 + k * 26 + Math.sin(t + k) * 4, 16 + k * 10, -0.4, 0, Math.PI * 2); g.stroke(); }
       g.fillStyle = "#fff"; g.font = "800 50px Syne, sans-serif"; g.fillText("AURA-", 30, H - 92); g.fillText("VISION", 30, H - 42);
@@ -130,7 +139,18 @@ export function startHub(canvas, { onSelect, manual } = {}) {
   /* ---- what plays on the TV ---- */
   function drawScreen(t, p, flip) {
     const g = sx, W = 640, H = 480;
-    if (p.live && flip > 0.4) {
+    if (p.live && flip > 0.4 && p.id === "wp") {
+      g.fillStyle = "#1F3BFF"; g.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2 - 10, R = 175;
+      for (let la = -84; la <= 84; la += 7) for (let lo = 0; lo < 360; lo += 7) { const a = (lo + t * 10) * Math.PI / 180, b = la * Math.PI / 180, z = Math.cos(b) * Math.cos(a); if (z < 0) continue;
+        g.fillStyle = `rgba(242,238,228,${0.15 + z * 0.55})`; g.beginPath(); g.arc(cx + Math.cos(b) * Math.sin(a) * R, cy - Math.sin(b) * R, 2, 0, 7); g.fill(); }
+      const k = (t * 0.5) % 1; g.strokeStyle = "#C8FF2E"; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 90, cy + 10); g.quadraticCurveTo(cx, cy - 120, cx + 100, cy + 30); g.stroke();
+      const bx = (1 - k) * (1 - k) * (cx - 90) + 2 * (1 - k) * k * cx + k * k * (cx + 100), by = (1 - k) * (1 - k) * (cy + 10) + 2 * (1 - k) * k * (cy - 120) + k * k * (cy + 30);
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, by, 8, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = "800 60px Syne, sans-serif"; g.textAlign = "center"; g.fillText("WAYPOINT", W / 2, H - 70);
+      g.font = "500 22px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(230,232,255,.9)"; g.fillText("market entry for MENA  ·  press start", W / 2, H - 34); g.textAlign = "left";
+      g.font = "600 22px 'Space Grotesk', sans-serif"; g.fillStyle = "#d4ff3a"; g.fillText("CH 02", 30, 44);
+    } else if (p.live && flip > 0.4) {
       const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 420); gr.addColorStop(0, "#c2481c"); gr.addColorStop(0.55, "#2a120a"); gr.addColorStop(1, "#060403"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       // orbiting app glyphs
       for (let k = 0; k < 6; k++) { const a = t * 0.7 + k / 6 * Math.PI * 2, x = W / 2 + Math.cos(a) * 190, y = H / 2 + Math.sin(a) * 70;
